@@ -62,7 +62,38 @@ build artefacts).
 > ML dependencies are deliberately absent. They arrive in Week 2 as a separate
 > `train` dependency group so a base install stays small and CPU-only.
 
-<!-- TODO (Day 2): Docker prerequisites for the execution sandbox. -->
+### Docker (required for the execution sandbox)
+
+Generated test code runs in a locked-down container, never on the host. You need
+a reachable Docker daemon:
+
+```bash
+docker run --rm hello-world     # must succeed before the sandbox works
+```
+
+On Windows this means WSL2 + Docker Desktop. Cap the WSL2 VM first, in
+`%USERPROFILE%\.wslconfig` — without it WSL2 takes roughly half of host RAM:
+
+```ini
+[wsl2]
+memory=3GB
+swap=2GB
+autoMemoryReclaim=gradual
+```
+
+Build the sandbox image once:
+
+```bash
+docker build -f docker/sandbox.Dockerfile -t rlvr-testgen-sandbox:latest docker/
+```
+
+`SandboxExecutor.ensure_image()` also builds it on demand. Tests that need the
+daemon carry the `docker` marker and skip cleanly without it:
+
+```bash
+uv run pytest -m "not docker"    # pure logic only, no daemon needed
+```
+
 <!-- TODO (Day 7): verify these steps from a clean clone in a fresh directory. -->
 
 ---

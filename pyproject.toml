@@ -7,10 +7,15 @@ readme = "README.md"
 # dependency set by uv.lock. A ceiling here would propagate to consumers.
 requires-python = ">=3.11"
 
-# Intentionally empty on Day 1. ML dependencies (torch, transformers, trl,
-# unsloth, datasets) arrive in Week 2 as a separate `train` dependency group,
-# so a base install stays small and CPU-only.
-dependencies = []
+# ML dependencies (torch, transformers, trl, unsloth, datasets) arrive in Week 2
+# as a separate `train` dependency group, so a base install stays small and
+# CPU-only. `docker` is runtime, not tooling: the sandbox is library code.
+dependencies = [
+    "docker>=7.1",
+    # Transitive via docker, but we import requests.exceptions directly to
+    # catch the client-side wait timeout. Declared rather than assumed.
+    "requests>=2.32",
+]
 
 [dependency-groups]
 # PEP 735 groups, not [project.optional-dependencies]: dev tooling is not
@@ -91,9 +96,16 @@ python_version = "3.11"
 module = ["tests.*"]
 disallow_untyped_defs = false
 
-# Per-library `ignore_missing_imports` entries get added here ONLY when each ML
+# Per-library `ignore_missing_imports` entries get added here ONLY when each
 # dependency actually lands and proves to be unstubbed. Adding them
 # pre-emptively silences errors that do not exist yet.
+
+# docker-py ships no py.typed marker. Contained deliberately: every call into it
+# is confined to sandbox/executor.py, so `Any` stops at that boundary instead of
+# propagating into the metrics and reward pipeline.
+[[tool.mypy.overrides]]
+module = ["docker.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
 # pytest
@@ -104,4 +116,7 @@ addopts = [
     "-ra",
     "--strict-markers", # a typo'd marker is an error, not a silent skip
     "--strict-config",
+]
+markers = [
+    "docker: requires a reachable Docker daemon (deselect with -m 'not docker')",
 ]
