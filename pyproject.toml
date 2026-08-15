@@ -15,6 +15,10 @@ dependencies = [
     # Transitive via docker, but we import requests.exceptions directly to
     # catch the client-side wait timeout. Declared rather than assumed.
     "requests>=2.32",
+    # Day 3: MBPP and HumanEval ingestion.
+    "datasets>=3.0",
+    # Transitive via datasets, but used directly for the processed-split cache.
+    "pyarrow>=17.0",
 ]
 
 [dependency-groups]
