@@ -111,6 +111,13 @@ disallow_untyped_defs = false
 module = ["docker.*"]
 ignore_missing_imports = true
 
+# Same containment rule: every call into `datasets` and `pyarrow` is confined
+# to data/loaders.py, so their untyped surface never reaches the rest of the
+# code. Both are added here only now, on the day they actually landed.
+[[tool.mypy.overrides]]
+module = ["datasets.*", "pyarrow.*"]
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------------------
 # pytest
 # ---------------------------------------------------------------------------
