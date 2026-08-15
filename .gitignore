@@ -1,0 +1,112 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib60/
+sdist/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+.tox/
+.nox/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# Secrets and local configuration
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+
+# ---------------------------------------------------------------------------
+# Experiment outputs
+# ---------------------------------------------------------------------------
+# Note the trailing /* rather than /: git does not descend into an excluded
+# directory, so a `!experiments/.gitkeep` negation under a bare `experiments/`
+# rule would never be reached and the directory would vanish from the repo.
+experiments/*
+!experiments/.gitkeep
+wandb/
+runs/
+outputs/
+mlruns/
+lightning_logs/
+
+# ---------------------------------------------------------------------------
+# Model weights and checkpoints
+# ---------------------------------------------------------------------------
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+adapter_model/
+checkpoints/
+models/
+!src/rlvr_testgen/models/
+
+# ---------------------------------------------------------------------------
+# Datasets
+# ---------------------------------------------------------------------------
+# Derived and downloaded data is reproducible from scripts/build_datasets.py.
+data/raw/
+data/processed/
+data/cache/
+*.parquet
+*.arrow
+*.jsonl
+*.tfrecord
+.cache/
+huggingface/
+
+# EXCEPTION: data/real_functions.jsonl is the hand-curated real-PyPI test split
+# (Day 3). It is manual work, it is not reproducible by any script, and losing
+# it would cost hours. It must be tracked.
+!data/real_functions.jsonl
+
+# EXCEPTION: small fixture data used by the test suite must be tracked.
+!tests/fixtures/**/*.jsonl

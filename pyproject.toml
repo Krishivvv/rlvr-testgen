@@ -1,0 +1,107 @@
+[project]
+name = "rlvr-testgen"
+version = "0.1.0"
+description = "Mutation-anchored reward design for automated unit test generation using RLVR"
+readme = "README.md"
+# No upper bound: the dev interpreter is pinned by .python-version and the
+# dependency set by uv.lock. A ceiling here would propagate to consumers.
+requires-python = ">=3.11"
+
+# Intentionally empty on Day 1. ML dependencies (torch, transformers, trl,
+# unsloth, datasets) arrive in Week 2 as a separate `train` dependency group,
+# so a base install stays small and CPU-only.
+dependencies = []
+
+[dependency-groups]
+# PEP 735 groups, not [project.optional-dependencies]: dev tooling is not
+# published package metadata, and `uv sync` installs this group by default.
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rlvr_testgen"]
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+# Lets isort classify first-party imports correctly under the src/ layout.
+src = ["src", "tests"]
+# target-version is inferred from project.requires-python (py311).
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes - genuine errors
+    "I",   # isort - stable import order keeps diffs small
+    "UP",  # pyupgrade - real 3.11 syntax
+    "B",   # bugbear - mutable default args, etc.
+    "SIM", # simplifiable constructs
+    "C4",  # comprehension correctness
+    "N",   # pep8-naming
+    "PTH", # prefer pathlib - this codebase writes temp dirs constantly
+    "RUF", # ruff-specific
+]
+ignore = [
+    "E501", # line length is owned by the formatter, not the linter
+]
+
+# Deliberately NOT selected, with reasons (see docs/adr/):
+#   S    - flake8-bandit. Enable on Day 2 alongside the sandbox, scoped via
+#          per-file-ignores for S603/S607. Executing untrusted subprocesses is
+#          this project's purpose; the exception must be bounded and documented,
+#          not blanket-disabled.
+#   D    - docstring rules. Enable once the metrics/reward API stabilises (Day 7).
+#   ANN  - annotations. mypy strict already enforces this with better messages.
+#   COM, ISC - conflict with the ruff formatter.
+#   T20  - flake8-print. RL debugging is print-driven until real logging exists.
+#   ERA  - false-positives on commented-out hyperparameters.
+#   PLR2004 - magic numbers. Reward weights and thresholds are magic numbers.
+
+[tool.ruff.lint.isort]
+known-first-party = ["rlvr_testgen"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# mypy
+# ---------------------------------------------------------------------------
+# strict from Day 1 because the codebase is currently zero lines. Retrofitting
+# strict typing onto the reward and training modules in Week 3 is a job that
+# does not get done.
+[tool.mypy]
+strict = true
+files = ["src"]
+python_version = "3.11"
+
+# Tests are exercised by pytest, not shipped. Relaxed so a bare `mypy .` is
+# still useful; pre-commit only checks src/ anyway.
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+# Per-library `ignore_missing_imports` entries get added here ONLY when each ML
+# dependency actually lands and proves to be unstubbed. Adding them
+# pre-emptively silences errors that do not exist yet.
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-markers", # a typo'd marker is an error, not a silent skip
+    "--strict-config",
+]

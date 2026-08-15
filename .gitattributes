@@ -1,0 +1,25 @@
+# Normalise line endings to LF in the repository and in the working tree.
+#
+# Development is Windows-native, but this repo is cloned into Linux contexts:
+# the Day 2 Docker sandbox image, and Kaggle/Colab training notebooks. Git for
+# Windows defaults to checking files out with CRLF, and CRLF line endings break
+# shell scripts and Dockerfile RUN directives inside Linux containers with
+# errors that look nothing like a line-ending problem.
+* text=auto eol=lf
+
+# Explicit binary classification so git never attempts newline conversion or
+# textual diffing on model weights and datasets.
+*.safetensors binary
+*.gguf binary
+*.bin binary
+*.pt binary
+*.pth binary
+*.ckpt binary
+*.onnx binary
+*.parquet binary
+*.arrow binary
+*.png binary
+*.jpg binary
+
+# Collapse the lockfile in GitHub diffs; it is generated, not authored.
+uv.lock linguist-generated=true

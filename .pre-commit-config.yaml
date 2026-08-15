@@ -1,0 +1,33 @@
+# Hook revisions are pinned. Update deliberately with `uv run pre-commit autoupdate`.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.3
+    hooks:
+      # Order matters: fix lint violations first, then format the result.
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      # Beyond the ruff+mypy spec, but it is the backstop for .gitignore:
+      # a stray *.safetensors or dataset shard that slips past an ignore rule
+      # is caught here instead of entering git history permanently.
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+
+  - repo: local
+    hooks:
+      # Deliberately a `local` / `language: system` hook rather than
+      # mirrors-mypy. mirrors-mypy runs in an isolated venv without this
+      # project's dependencies, so it invents import errors that do not exist
+      # in the real environment. Running through uv uses the actual env.
+      - id: mypy
+        name: mypy (strict, src/)
+        entry: uv run mypy src
+        language: system
+        types: [python]
+        # mypy needs the whole import graph; checking a subset of changed
+        # files produces wrong answers.
+        pass_filenames: false
