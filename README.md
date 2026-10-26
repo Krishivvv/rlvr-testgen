@@ -1,149 +1,141 @@
-# RLVR Test Generator
+# RLVR-TestGen
 
-**Mutation-Anchored Reward Design for Automated Unit Test Generation using
-Reinforcement Learning with Verifiable Rewards**
+**Mutation-Anchored Reward Design for Automated Unit Test Generation using Reinforcement Learning with Verifiable Rewards**
 
-> **Status:** Day 1 of 30 — scaffold only. No ML code, no results yet.
-> Sections below are placeholders and are filled in on the days noted.
+B.Tech CSE major project. Krishiv Sharma (2023BTCSE007, JLU08441), Jagran Lakecity University, Bhopal. Guide: Dr. Dileep Kumar Singh.
 
----
+> **Status, 27 October 2026.** The verifier, composite reward, adversarial audit and evaluation harness are implemented and tested against a real Docker sandbox. Baselines B0 and B1 exist as CPU **pilots**. **No model has been trained yet**: supervised fine-tuning and GRPO code, configs and runbook exist, but have not been run. See [`docs/results.md`](docs/results.md) and [`docs/limitations.md`](docs/limitations.md).
 
-## Overview
+## The problem and the idea
 
-<!-- TODO (Day 7): the problem, the core idea, and the research question.
-     Raw material: PROJECT_PLAN.md §1.1–1.5. Rewrite for a reader who has
-     never heard of mutation testing or RLVR. -->
+A language model asked for unit tests writes code that *looks* like a test suite. Whether it would catch a bug is another matter. Code coverage cannot tell the difference: a test that calls a function and asserts nothing gets 100% coverage.
 
-_TBD_
+Measured here ([`docs/anchoring_experiment.md`](docs/anchoring_experiment.md)):
 
----
+| Suite | Statement coverage | Branch coverage | Mutation score |
+| ----- | -----------------: | --------------: | -------------: |
+| Checks every path | 100% | 100% | **0.92** |
+| Calls every path, asserts nothing | 100% | 100% | **0.00** |
+
+**Mutation testing** plants small bugs (mutants) and counts how many the tests catch. This project uses that **mutation score as the reward** for reinforcement learning (RLVR with GRPO), so a model is rewarded for tests that detect defects, not tests that look plausible.
+
+## Research questions
+
+1. Does a mutation-anchored reward beat a coverage-only reward at matched compute? *Not yet tested; needs B3 vs B4 training.*
+2. Does RL beat zero-shot, few-shot and supervised fine-tuning at a matched inference budget? *Pilot B0/B1 only.*
+3. How, and how often, is a verifiable reward exploited? *Adversarial audit of 15 attacks, with residuals found.*
+4. Do improvements transfer to real code outside the benchmarks? *A 47-function out-of-distribution split is built; review pending.*
 
 ## Architecture
 
-<!-- TODO (Day 7): C4 context + container diagrams as Mermaid, per
-     roadmap_week1.md Day 7. Diagrams must describe what the code does,
-     not what Day 1 planned. -->
+```mermaid
+flowchart LR
+    D[(Corpus v1<br/>MBPP 962 · HumanEval 164 · real 47)] --> P[Prompt template]
+    P --> G[Generator<br/>llama.cpp CPU / transformers GPU]
+    G -->|completion| X[Extraction + structural analysis<br/>7 AST detectors]
+    X -->|valid suite| S[Docker sandbox, one container<br/>reference run under coverage<br/>+ each mutant in a forked child]
+    M[Mutation engine<br/>SRS Appendix A, cached] --> S
+    S --> R[Composite reward<br/>per-term breakdown + config digest]
+    X --> R
+    R --> E[Evaluation harness<br/>append-only records, pass@k]
+    R -.->|not yet run| T[GRPO trainer<br/>checkpoints + health monitor]
+```
 
-_TBD_
-
-Design decisions are recorded as ADRs in [`docs/adr/`](docs/adr/):
-
-| ADR | Decision |
-| --- | -------- |
-| [001](docs/adr/adr-001-base-model-selection.md) | Base model — Qwen2.5-Coder-1.5B-Instruct |
-| [002](docs/adr/adr-002-composite-mutation-anchored-reward.md) | Reward function — composite and mutation-anchored |
-| [003](docs/adr/adr-003-docker-execution-sandbox.md) | Execution sandbox — Docker, network-disabled, resource-capped |
-| [004](docs/adr/adr-004-dataset-selection-and-splits.md) | Datasets — MBPP / HumanEval / hand-curated real functions |
-| [005](docs/adr/adr-005-baseline-ladder.md) | Baseline ladder — B0 through B4 |
-
----
+Details: [`docs/architecture.md`](docs/architecture.md). Design decisions: [`docs/adr/`](docs/adr/) (ADR-001 to ADR-006; drafts pending the student's review).
 
 ## Installation
 
-Requires [`uv`](https://docs.astral.sh/uv/). Python 3.11 is fetched automatically
-from [`.python-version`](.python-version) — no system Python 3.11 needed.
+Requires [`uv`](https://docs.astral.sh/uv/) and Docker. On Windows: Docker Desktop on WSL2, with WSL memory capped in `%USERPROFILE%\.wslconfig`.
 
 ```bash
-git clone <repo-url>
-cd rlvr-testgen
-make install          # uv sync + install pre-commit hooks
-```
-
-Verify:
-
-```bash
-make lint             # ruff check, ruff format --check, mypy strict on src/
-make test             # pytest
-```
-
-Other targets: `make format` (applies fixes), `make clean` (removes caches and
-build artefacts).
-
-> ML dependencies are deliberately absent. They arrive in Week 2 as a separate
-> `train` dependency group so a base install stays small and CPU-only.
-
-### Docker (required for the execution sandbox)
-
-Generated test code runs in a locked-down container, never on the host. You need
-a reachable Docker daemon:
-
-```bash
-docker run --rm hello-world     # must succeed before the sandbox works
-```
-
-On Windows this means WSL2 + Docker Desktop. Cap the WSL2 VM first, in
-`%USERPROFILE%\.wslconfig` — without it WSL2 takes roughly half of host RAM:
-
-```ini
-[wsl2]
-memory=3GB
-swap=2GB
-autoMemoryReclaim=gradual
-```
-
-Build the sandbox image once:
-
-```bash
+uv sync                                  # Python 3.11 is fetched from .python-version
+uv run pre-commit install
 docker build -f docker/sandbox.Dockerfile -t rlvr-testgen-sandbox:latest docker/
 ```
 
-`SandboxExecutor.ensure_image()` also builds it on demand. Tests that need the
-daemon carry the `docker` marker and skip cleanly without it:
+## Checks
 
 ```bash
-uv run pytest -m "not docker"    # pure logic only, no daemon needed
+make lint            # ruff check, ruff format --check, mypy --strict on src/
+make test            # full suite; Docker-backed tests skip if no daemon...
+RLVR_REQUIRE_DOCKER=1 uv run pytest    # ...or fail, which is what CI does
 ```
-
-<!-- TODO (Day 7): verify these steps from a clean clone in a fresh directory. -->
-
----
 
 ## Usage
 
-<!-- TODO (Day 6+): CLI entry points from scripts/ — dataset build, evaluation,
-     training, and the generate-tests-for-a-file demo. -->
+| Task | Command |
+| ---- | ------- |
+| Build and verify the corpus | `uv run python scripts/build_datasets.py` |
+| Re-harvest the real split | `uv run python scripts/harvest_real_functions.py` |
+| Coverage vs mutation demo | `uv run python scripts/demo_coverage_gap.py` |
+| Adversarial reward audit | `uv run python scripts/run_reward_audit.py` |
+| Reward latency profile | `uv run python scripts/profile_reward.py --tasks 200` |
+| Evaluate a baseline (needs `llama-server`) | `uv run python scripts/run_eval.py configs/eval/b0_pilot.yaml [--smoke]` |
+| Regenerate the results tables | `uv run python scripts/make_results.py experiments/runs/<run>...` |
+| Tests for your own function | `uv run python scripts/generate_tests.py file.py function` |
+| Quality-filtered SFT data | `uv run python scripts/build_sft_dataset.py --smoke` |
 
-_TBD_
+The reward on its own:
 
----
+```python
+from rlvr_testgen.rewards.composite import CompositeReward
 
-## Experiments
+with CompositeReward() as reward:            # configs/reward/default.yaml
+    result = reward.score(model_output, function_code=src, function_name="f")
+print(result.summary())                      # every term, raw and weighted, plus the config digest
+```
 
-<!-- TODO (Day 6+): how to reproduce each run. Config path, command, expected
-     runtime, and where outputs land under experiments/. -->
+Local model setup and the (future) training procedure: [`docs/training_runbook.md`](docs/training_runbook.md).
 
-_TBD_
+## Results so far
 
----
+| What | Result | Record |
+| ---- | ------ | ------ |
+| Sandbox: eight FR-SX-10 attack classes | all contained | `tests/test_sandbox.py` |
+| Coverage vs mutation (anchoring experiment) | 100%/100% for both suites; mutation 0.92 vs 0.00 | [`anchoring_experiment.md`](docs/anchoring_experiment.md) |
+| Reward: perfect / hollow / wrong target / invalid | 0.969 / 0.300 / 0.100 / 0.000 | `tests/test_reward.py` |
+| Adversarial audit | 15 attacks; 3 found by the audit; residuals 12 (1.00), 6 and 15 (0.70), 11 (0.69) | [`reward_audit.md`](docs/reward_audit.md) |
+| Reward latency (200 tasks, full path) | median 3.87 s, p95 15.7 s; misses the SRS 2 s target | [`reward_performance.md`](docs/reward_performance.md) |
+| B0 / B1 | pilot only | [`results.md`](docs/results.md) |
 
-## Results
+## Repository map
 
-<!-- TODO (Day 6 first numbers, frozen Day 21): 4 approaches x 5 metrics
-     x 3 splits, with variance across 3 seeds. Do not populate this table with
-     anything you have not actually measured. -->
+```
+src/rlvr_testgen/
+  sandbox/      Docker executor, structured results
+  data/         schema (with provenance), loaders, reference verification
+  metrics/      extraction, structure, execution, coverage, mutation, operators,
+                combined (one-container path), isolation (forked runs)
+  rewards/      config, components, composite reward, adversarial catalogue
+  models/       generator backends
+  eval/         prompts, harness, runner
+  training/     checkpointing, monitor, GRPO adapter (train() not yet executed)
+  analysis/     reward-hacking categorisation
+configs/        reward/, prompts/, eval/, training/, audit/
+docs/           ADRs, results, audit, latency, limitations, SRS reconciliation, report
+```
 
-_TBD_
+## Reports and records
 
----
+- Stage I report: [`docs/STAGE_I_REPORT.md`](docs/STAGE_I_REPORT.md)
+- SRS deviations and decisions: [`docs/srs_reconciliation.md`](docs/srs_reconciliation.md)
+- Limitations: [`docs/limitations.md`](docs/limitations.md) · technical debt: [`docs/tech_debt.md`](docs/tech_debt.md)
+- Datasets and provenance: [`docs/datasets.md`](docs/datasets.md), [`docs/corpus_manifest.json`](docs/corpus_manifest.json)
 
 ## References
 
-<!-- TODO: complete citations in the report's required format. Listed here by
-     the names used in the project plan; fill in authors, venues, and years. -->
+- Y. Jia and M. Harman, "An Analysis and Survey of the Development of Mutation Testing," *IEEE Transactions on Software Engineering* 37(5), 2011.
+- L. Inozemtseva and R. Holmes, "Coverage Is Not Strongly Correlated with Test Suite Effectiveness," *ICSE* 2014.
+- R. Just et al., "Are Mutants a Valid Substitute for Real Faults in Software Testing?," *FSE* 2014.
+- J. Austin et al., "Program Synthesis with Large Language Models," arXiv:2108.07732, 2021 (MBPP).
+- M. Chen et al., "Evaluating Large Language Models Trained on Code," arXiv:2107.03374, 2021 (HumanEval, pass@k).
+- Z. Shao et al., "DeepSeekMath," arXiv:2402.03300, 2024 (GRPO).
+- DeepSeek-AI, "DeepSeek-R1," arXiv:2501.12948, 2025.
+- E. J. Hu et al., "LoRA," *ICLR* 2022.
+- B. Hui et al., "Qwen2.5-Coder Technical Report," arXiv:2409.12186, 2024.
+- D. Amodei et al., "Concrete Problems in AI Safety," arXiv:1606.06565, 2016.
+- S. Lukasczyk and G. Fraser, "Pynguin: Automated Unit Test Generation for Python," *ICSE Demonstrations* 2022.
 
-- Nygard — _Documenting Architecture Decisions_
-- Jia & Harman — _An Analysis and Survey of the Development of Mutation Testing_
-- Austin et al. — _Program Synthesis with Large Language Models_ (MBPP)
-- Chen et al. — _Evaluating Large Language Models Trained on Code_ (HumanEval)
-- DeepSeekMath — GRPO
-- Hu et al. — _LoRA: Low-Rank Adaptation of Large Language Models_
-- Amodei et al. — _Concrete Problems in AI Safety_
-- Krakovna — _Specification Gaming_
+## Licence
 
----
-
-## License
-
-<!-- TODO: not yet chosen. Required before flipping the repo public in Week 4. -->
-
-_TBD_
+Not yet chosen. Choose one before making the repository public. Third-party code in `data/real_functions.jsonl` keeps its own licence, recorded per record: PSF-2.0 for CPython, Apache-2.0 for `requests`.

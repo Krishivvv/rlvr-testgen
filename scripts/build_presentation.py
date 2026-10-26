@@ -121,7 +121,12 @@ def set_tag(slide, tag: str) -> None:
 
 
 def replace_in_slide(slide, mapping: dict[str, str]) -> None:
-    """Replace whole-run text (and table cell text) by exact match."""
+    """Replace text by exact match on a whole run, or on a whole paragraph.
+
+    The original deck sometimes splits one visible string across several runs
+    (a name, a hyphenated title), so a paragraph whose joined, stripped text
+    matches a key is rewritten into its first run with the formatting kept.
+    """
     for shape in slide.shapes:
         frames = []
         if shape.has_text_frame:
@@ -130,9 +135,17 @@ def replace_in_slide(slide, mapping: dict[str, str]) -> None:
             frames += [cell.text_frame for row in shape.table.rows for cell in row.cells]
         for frame in frames:
             for paragraph in frame.paragraphs:
-                for run in paragraph.runs:
-                    if run.text in mapping:
-                        run.text = mapping[run.text]
+                runs = paragraph.runs
+                joined = "".join(run.text for run in runs).strip()
+                if runs and joined in mapping and len(runs) > 1:
+                    runs[0].text = mapping[joined]
+                    for run in runs[1:]:
+                        run._r.getparent().remove(run._r)
+                    continue
+                for run in runs:
+                    key = run.text.strip()
+                    if key in mapping:
+                        run.text = mapping[key]
 
 
 def text(
@@ -1099,13 +1112,15 @@ def build() -> None:
         "0": "0",
         "2.3 s": f"{cold['median']:.1f} s" if cold else "-",
     }
+    nl = chr(10)  # the original labels hold a line break inside one run
     labels = {
-        "automated tests passing": "automated tests passing",
-        "attack tests survived": "FR-SX-10 sandbox attacks contained",
-        "one safe run of a": "median reward, full path",
-        "test suite": f"(p95 {cold['p95']:.1f} s)" if cold else "",
-        "lines of AI code written": "measurement defects found",
-        "- on purpose": "and fixed",
+        "automated tests passing": f"automated tests passing{nl}(full suite, Docker running)",
+        "attack tests survived": f"FR-SX-10 sandbox attacks{nl}contained",
+        f"leftover processes after{nl}the suite plus 100 runs": f"leftover containers{nl}after every run",
+        f"one safe run of a{nl}test suite": (
+            f"median full-path reward{nl}(p95 {cold['p95']:.1f} s)" if cold else "median reward"
+        ),
+        f"lines of AI code written{nl}- on purpose": f"measurement defects{nl}found and fixed",
     }
     for shape in s_progress.shapes:
         if not shape.has_text_frame:
