@@ -8,17 +8,27 @@ import ast
 
 import pytest
 
-from rlvr_testgen.metrics.mutation import MutationEngine
+from rlvr_testgen.metrics.mutation import (
+    REFERENCE_ID,
+    MutantCache,
+    MutationEngine,
+    implementation_digest,
+    score_verdicts,
+)
 from rlvr_testgen.metrics.operators import (
+    CATALOGUE_VERSION,
+    LEGACY_OPERATORS,
     OPERATORS,
     ArithmeticOperatorReplacement,
-    BooleanNegation,
     BoundaryMutation,
+    ConditionNegation,
     ConstantReplacement,
     RelationalOperatorReplacement,
     ReturnValueMutation,
+    StatementDeletion,
 )
 from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.result import Status
 
 DAEMON_UP = daemon_available()
 requires_docker = pytest.mark.skipif(not DAEMON_UP, reason="Docker daemon not reachable")
@@ -104,15 +114,21 @@ class TestGeneration:
 
 
 class TestOperators:
+    """Catalogue version 1 = SRS Appendix A (ROR, AOR, CRP, BND, CND, SDL)."""
+
     @pytest.mark.parametrize(
         ("operator", "source", "expected"),
         [
-            (ArithmeticOperatorReplacement, "def f(a, b):\n    return a + b\n", "a - b"),
             (RelationalOperatorReplacement, "def f(a):\n    return a < 1\n", "a <= 1"),
-            (BoundaryMutation, "def f():\n    return 5\n", "return 6"),
-            (ConstantReplacement, "def f():\n    return True\n", "return False"),
-            (BooleanNegation, "def f(a):\n    if a:\n        return 1\n", "if not a"),
-            (ReturnValueMutation, "def f():\n    return 42\n", "return None"),
+            (ArithmeticOperatorReplacement, "def f(a, b):\n    return a + b\n", "a - b"),
+            (ArithmeticOperatorReplacement, "def f(a, b):\n    return a % b\n", "a // b"),
+            (ConstantReplacement, "def f():\n    return 5\n", "return 6"),
+            (ConstantReplacement, "def f():\n    return 'x'\n", "return ''"),
+            (BoundaryMutation, "def f(a):\n    return a < 5\n", "a < 6"),
+            (BoundaryMutation, "def f(a):\n    return a[:3]\n", "a[:4]"),
+            (ConditionNegation, "def f(a):\n    if a:\n        return 1\n", "if not a"),
+            (ConditionNegation, "def f(a, b):\n    return a and b\n", "a or b"),
+            (StatementDeletion, "def f(a):\n    a.append(1)\n    return a\n", "return a"),
         ],
     )
     def test_each_operator_makes_its_change(
@@ -123,17 +139,150 @@ class TestOperators:
         mutated = ast.unparse(operator(0).visit(ast.parse(source)))
         assert expected in mutated
 
-    def test_booleans_are_not_treated_as_integers(self) -> None:
-        """bool subclasses int; shifting True to 2 would be nonsense."""
-        assert BoundaryMutation.site_count(ast.parse("def f():\n    return True\n")) == 0
+    def test_catalogue_follows_appendix_a_order(self) -> None:
+        assert [op.name for op in OPERATORS] == ["ROR", "AOR", "CRP", "BND", "CND", "SDL"]
+        assert CATALOGUE_VERSION == "1"
 
-    def test_bare_return_is_not_mutated(self) -> None:
+    def test_booleans_are_not_treated_as_numbers(self) -> None:
+        """bool subclasses int; shifting True to 2 would be nonsense."""
+        tree = ast.parse("def f():\n    return True\n")
+        assert ConstantReplacement.site_count(tree) == 0
+        assert BoundaryMutation.site_count(tree) == 0
+
+    def test_boundary_only_touches_comparisons_and_slices(self) -> None:
+        assert BoundaryMutation.site_count(ast.parse("def f():\n    return 5\n")) == 0
+
+    def test_terminal_return_is_never_removed(self) -> None:
+        assert StatementDeletion.site_count(ast.parse("def f():\n    return 1\n")) == 0
+
+    def test_sole_statement_of_a_block_is_never_removed(self) -> None:
+        source = "def f(a):\n    if a:\n        a = 2\n    return a\n"
+        for index in range(StatementDeletion.site_count(ast.parse(source))):
+            ast.parse(ast.unparse(StatementDeletion(index).visit(ast.parse(source))))
+
+    def test_bare_return_is_not_mutated_by_the_legacy_operator(self) -> None:
         """`return` already yields None, so the mutant would equal the original."""
         assert ReturnValueMutation.site_count(ast.parse("def f():\n    return\n")) == 0
 
     def test_all_operators_are_registered(self) -> None:
         assert len(OPERATORS) == 6
         assert len({op.name for op in OPERATORS}) == 6
+        assert len(LEGACY_OPERATORS) == 6
+
+
+class TestEquivalence:
+    """Appendix A criteria: sound (never exclude a killable mutant), not complete."""
+
+    def test_docstring_constant_is_excluded(self) -> None:
+        source = 'def f(a):\n    """Doc."""\n    return a\n'
+        mutant_set = MutationEngine().derive(source)
+        assert mutant_set.excluded_equivalent >= 1
+        assert not any(m.operator == "CRP" for m in mutant_set.mutants)
+
+    def test_constant_folded_arithmetic(self) -> None:
+        # 4 // 2 and 4 / 2 differ in type (2 vs 2.0): NOT equivalent.
+        assert MutationEngine().derive("def f():\n    return 4 // 2\n").excluded_equivalent == 0
+        # 0 + 0 and 0 - 0 fold to the identical int 0: equivalent.
+        assert MutationEngine().derive("def f():\n    return 0 + 0\n").excluded_equivalent == 1
+
+    def test_dead_store_removal_is_excluded(self) -> None:
+        source = "def f(a):\n    unused = 3\n    return a\n"
+        mutant_set = MutationEngine().derive(source)
+        assert mutant_set.excluded_equivalent >= 1
+        assert not any(m.operator == "SDL" for m in mutant_set.mutants)
+
+    def test_effectful_statement_is_not_excluded(self) -> None:
+        source = "def f(a):\n    a.append(1)\n    return a\n"
+        assert any(m.operator == "SDL" for m in MutationEngine().derive(source).mutants)
+
+    def test_live_assignment_is_not_excluded(self) -> None:
+        source = "def f(a):\n    b = a + 1\n    return b\n"
+        assert any(m.operator == "SDL" for m in MutationEngine().derive(source).mutants)
+
+
+class TestCache:
+    def test_hit_after_put(self, tmp_path) -> None:
+        cache = MutantCache(tmp_path)
+        engine = MutationEngine(cache=cache)
+        first = engine.derive(CLASSIFY)
+        second = engine.derive(CLASSIFY)
+        assert first == second
+        assert (cache.hits, cache.misses) == (1, 1)
+
+    def test_persists_across_instances(self, tmp_path) -> None:
+        MutationEngine(cache=MutantCache(tmp_path)).derive(CLASSIFY)
+        cache = MutantCache(tmp_path)
+        MutationEngine(cache=cache).derive(CLASSIFY)
+        assert cache.hits == 1
+
+    def test_key_changes_with_each_input(self) -> None:
+        digest = implementation_digest(CLASSIFY)
+        base = MutantCache.key(digest, "1", 20)
+        assert MutantCache.key(digest, "0", 20) != base
+        assert MutantCache.key(digest, "1", 10) != base
+        # Formatting and comments do not change the implementation digest.
+        assert MutantCache.key(implementation_digest(CLASSIFY + "\n# x\n"), "1", 20) == base
+        assert MutantCache.key(implementation_digest(CLASSIFY.replace("0", "1")), "1", 20) != base
+
+    def test_changed_implementation_misses(self, tmp_path) -> None:
+        cache = MutantCache(tmp_path)
+        engine = MutationEngine(cache=cache)
+        engine.derive(CLASSIFY)
+        changed = engine.derive(CLASSIFY.replace("n < 0", "n < -1"))
+        assert cache.misses == 2
+        assert changed.implementation_digest != implementation_digest(CLASSIFY)
+
+    def test_stale_entry_is_rejected(self, tmp_path) -> None:
+        cache = MutantCache(tmp_path)
+        entry = MutationEngine(cache=cache).derive(CLASSIFY)
+        key = MutantCache.key(entry.implementation_digest, "1", 20)
+        path = tmp_path / f"{key}.json"
+        path.write_text(path.read_text().replace('"max_mutants": 20', '"max_mutants": 7'))
+        assert MutantCache(tmp_path).get(entry.implementation_digest, "1", 20) is None
+
+    def test_retrieval_is_fast(self, tmp_path) -> None:
+        """NFR-PF-02: cached retrieval within 10 ms."""
+        import time
+
+        engine = MutationEngine(cache=MutantCache(tmp_path))
+        engine.derive(CLASSIFY)
+        started = time.perf_counter()
+        engine.derive(CLASSIFY)
+        assert time.perf_counter() - started < 0.01
+
+
+class TestVerdictScoring:
+    def test_per_mutant_record_and_exclusions(self) -> None:
+        mutant_set = MutationEngine().derive(CLASSIFY, max_mutants=4)
+        ids = [m.id for m in mutant_set.mutants]
+        verdicts = {
+            REFERENCE_ID: "survived",
+            ids[0]: "killed",
+            ids[1]: "survived",
+            ids[2]: "timeout",
+            ids[3]: "broken",
+        }
+        score = score_verdicts(mutant_set, verdicts, status=Status.SUCCESS, duration_s=0.0)
+        assert (score.killed, score.survived, score.indeterminate, score.broken) == (1, 1, 1, 1)
+        assert score.score == 0.5
+        assert [o.verdict for o in score.outcomes] == ["killed", "survived", "timeout", "broken"]
+        assert score.contributes
+
+    def test_reference_failure_is_refused(self) -> None:
+        mutant_set = MutationEngine().derive(CLASSIFY, max_mutants=2)
+        score = score_verdicts(
+            mutant_set, {REFERENCE_ID: "killed"}, status=Status.SUCCESS, duration_s=0.0
+        )
+        assert not score.reference_passed
+        assert not score.evaluated
+        assert not score.contributes
+
+    def test_nothing_scored_does_not_contribute(self) -> None:
+        mutant_set = MutationEngine().derive(CLASSIFY, max_mutants=1)
+        verdicts = {REFERENCE_ID: "survived", mutant_set.mutants[0].id: "timeout"}
+        score = score_verdicts(mutant_set, verdicts, status=Status.SUCCESS, duration_s=0.0)
+        assert score.score == 0.0
+        assert not score.contributes
 
 
 @pytest.fixture(scope="module")

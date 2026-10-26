@@ -1,0 +1,35 @@
+Mutation catalogue version 1
+Generated 13 single-change mutants:
+
+  ROR-001  ROR          line 3
+  CRP-001  CRP          line 3
+  BND-002  BND          line 3
+  CND-001  CND          line 3
+  SDL-001  SDL          line 3
+  ROR-002  ROR          line 5
+  CRP-002  CRP          line 4
+  BND-004  BND          line 5
+  CND-002  CND          line 5
+  SDL-002  SDL          line 5
+  CRP-003  CRP          line 5
+  CRP-004  CRP          line 6
+  CRP-005  CRP          line 7
+
+                                  statement   branch  mutation   killed
+------------------------------------------------------------------------
+Thorough suite                        100%     100%      0.92   12/13 
+Hollow suite (no assertions)          100%     100%      0.00    0/13 
+
+Timing
+------------------------------------------------------------------------
+Thorough suite                   coverage  2.71s   mutation  2.50s (192 ms per mutant)
+Hollow suite (no assertions)     coverage  2.40s   mutation  2.98s (229 ms per mutant)
+
+Surviving mutants
+------------------------------------------------------------------------
+Thorough suite                   BND-002 (line 3)
+Hollow suite (no assertions)     ROR-001 (line 3), CRP-001 (line 3), BND-002 (line 3), CND-001 (line 3), SDL-001 (line 3), ROR-002 (line 5), CRP-002 (line 4), BND-004 (line 5), CND-002 (line 5), SDL-002 (line 5), CRP-003 (line 5), CRP-004 (line 6), CRP-005 (line 7)
+
+Leftover containers: 0
+
+The point: the hollow suite reaches 100% of the function by the industry metric, and detects 0% of the planted bugs.

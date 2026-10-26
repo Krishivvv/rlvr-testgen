@@ -6,16 +6,37 @@ valid Python that differs from the original in exactly one place.
 
 Scoring runs every mutant inside a single container. Day 2 measured ~880 ms of
 container startup plus ~1.1 s of pytest startup, both paid per container rather
-than per test, so one container per mutant would make training infeasible.
+than per test, so one container per mutant would make training infeasible
+(SRS FR-SX-08).
+
+Classification rules this score depends on, all deliberate:
+
+* A suite that does not pass on the unmutated function is refused a score
+  (FR-EP-04). Its "kills" would be the suite being broken, not observant.
+  The runner stops after the reference, so no mutant is evaluated.
+* A mutant that times out is **indeterminate** and excluded from both counts.
+  FR-MS-05 permits counting it as killed when the reference ran well inside
+  the cap; this implementation never does, because a suite that asserts
+  nothing also "detects" a non-terminating mutant. This is the conservative
+  reading and is recorded as a deviation in ``docs/srs_reconciliation.md``.
+* A mutant that breaks the module on import is excluded for the same reason.
+* Mutants that are textually identical to the original, or provably
+  equivalent by the Appendix A criteria, are excluded before selection and
+  their counts recorded (FR-MU-05, FR-MU-06).
 """
 
 from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
+import logging
 import time
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
 
 from rlvr_testgen.metrics.harness import (
     MARKER,
@@ -24,9 +45,11 @@ from rlvr_testgen.metrics.harness import (
     build_files,
     parse_payload,
 )
-from rlvr_testgen.metrics.operators import OPERATORS
+from rlvr_testgen.metrics.operators import CATALOGUE_VERSION, CATALOGUES
 from rlvr_testgen.sandbox.executor import SandboxExecutor
 from rlvr_testgen.sandbox.result import Status
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MAX_MUTANTS = 20
 DEFAULT_PER_MUTANT_TIMEOUT_S = 5
@@ -35,6 +58,12 @@ DEFAULT_TIMEOUT_S = 180
 RUNNER_FILE = "_run_mutation.py"
 MUTANTS_FILE = "mutants.json"
 REFERENCE_ID = "reference"
+
+VERDICT_KILLED = "killed"
+VERDICT_SURVIVED = "survived"
+VERDICT_TIMEOUT = "timeout"
+VERDICT_BROKEN = "broken"
+VERDICT_NOT_RUN = "not_run"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +74,50 @@ class Mutant:
     operator: str
     line: int | None
     source: str
+
+
+@dataclass(frozen=True, slots=True)
+class MutantSet:
+    """A deterministic, ordered mutant set and how it was derived."""
+
+    implementation_digest: str
+    catalogue_version: str
+    max_mutants: int
+    mutants: tuple[Mutant, ...]
+    candidates: int = 0
+    discarded_unparseable: int = 0
+    discarded_identical: int = 0
+    excluded_equivalent: int = 0
+    per_family: dict[str, int] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        payload = asdict(self)
+        payload["mutants"] = [asdict(m) for m in self.mutants]
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> MutantSet:
+        return cls(
+            implementation_digest=str(payload["implementation_digest"]),
+            catalogue_version=str(payload["catalogue_version"]),
+            max_mutants=int(payload["max_mutants"]),
+            mutants=tuple(Mutant(**m) for m in payload["mutants"]),
+            candidates=int(payload.get("candidates", 0)),
+            discarded_unparseable=int(payload.get("discarded_unparseable", 0)),
+            discarded_identical=int(payload.get("discarded_identical", 0)),
+            excluded_equivalent=int(payload.get("excluded_equivalent", 0)),
+            per_family={str(k): int(v) for k, v in dict(payload.get("per_family", {})).items()},
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MutantOutcome:
+    """Per-mutant record (SRS FR-MS-06)."""
+
+    id: str
+    operator: str
+    line: int | None
+    verdict: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +135,11 @@ class MutationScore:
     duration_s: float = 0.0
     status: Status = Status.SUCCESS
     detail: str = ""
+    catalogue_version: str = CATALOGUE_VERSION
+    excluded_equivalent: int = 0
+    discarded_identical: int = 0
+    outcomes: tuple[MutantOutcome, ...] = ()
+    evaluated: bool = True
 
     @classmethod
     def zero(
@@ -71,6 +149,9 @@ class MutationScore:
         status: Status = Status.SANDBOX_ERROR,
         total_generated: int = 0,
         duration_s: float = 0.0,
+        evaluated: bool = False,
+        reference_passed: bool = False,
+        catalogue_version: str = CATALOGUE_VERSION,
     ) -> MutationScore:
         return cls(
             score=0.0,
@@ -79,10 +160,12 @@ class MutationScore:
             broken=0,
             timed_out=0,
             total_generated=total_generated,
-            reference_passed=False,
+            reference_passed=reference_passed,
             duration_s=duration_s,
             status=status,
             detail=detail,
+            evaluated=evaluated,
+            catalogue_version=catalogue_version,
         )
 
     @property
@@ -96,6 +179,100 @@ class MutationScore:
         """
         return self.killed + self.survived
 
+    @property
+    def indeterminate(self) -> int:
+        return self.timed_out
+
+    @property
+    def contributes(self) -> bool:
+        """May this score enter a reported aggregate? (SRS FR-MS-04)."""
+        return self.reference_passed and self.scored > 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "score": self.score,
+            "killed": self.killed,
+            "survived": self.survived,
+            "broken": self.broken,
+            "indeterminate": self.timed_out,
+            "scored": self.scored,
+            "total_generated": self.total_generated,
+            "excluded_equivalent": self.excluded_equivalent,
+            "discarded_identical": self.discarded_identical,
+            "reference_passed": self.reference_passed,
+            "contributes": self.contributes,
+            "catalogue_version": self.catalogue_version,
+            "status": self.status.value,
+            "detail": self.detail,
+            "outcomes": [asdict(o) for o in self.outcomes],
+        }
+
+
+def implementation_digest(function_code: str) -> str:
+    """Digest of the implementation after normalising formatting and comments."""
+    try:
+        normalised = ast.unparse(ast.parse(function_code))
+    except (SyntaxError, ValueError, RecursionError):
+        normalised = function_code
+    return hashlib.sha256(normalised.encode("utf-8")).hexdigest()
+
+
+class MutantCache:
+    """Cache of derived mutant sets (SRS FR-MU-07).
+
+    Keyed by implementation digest, catalogue version and maximum count. A
+    change to any of the three is a different key, which is what invalidation
+    means here; a stored entry whose recorded key fields disagree with the
+    requested ones is treated as a miss and overwritten. Entries live in memory
+    and, when ``directory`` is given, as one JSON file each on disk.
+    """
+
+    def __init__(self, directory: str | Path | None = None) -> None:
+        self.directory = Path(directory) if directory is not None else None
+        self._memory: dict[str, MutantSet] = {}
+        self.hits = 0
+        self.misses = 0
+
+    @staticmethod
+    def key(digest: str, catalogue_version: str, max_mutants: int) -> str:
+        raw = f"{digest}|catalogue={catalogue_version}|max={max_mutants}"
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    def get(self, digest: str, catalogue_version: str, max_mutants: int) -> MutantSet | None:
+        key = self.key(digest, catalogue_version, max_mutants)
+        entry = self._memory.get(key)
+        if entry is None and self.directory is not None:
+            path = self.directory / f"{key}.json"
+            if path.is_file():
+                try:
+                    entry = MutantSet.from_dict(json.loads(path.read_text(encoding="utf-8")))
+                except (OSError, ValueError, KeyError, TypeError):
+                    entry = None
+        if entry is not None and (
+            entry.implementation_digest != digest
+            or entry.catalogue_version != catalogue_version
+            or entry.max_mutants != max_mutants
+        ):
+            entry = None
+        if entry is None:
+            self.misses += 1
+            return None
+        self._memory[key] = entry
+        self.hits += 1
+        return entry
+
+    def put(self, entry: MutantSet) -> None:
+        key = self.key(entry.implementation_digest, entry.catalogue_version, entry.max_mutants)
+        self._memory[key] = entry
+        if self.directory is not None:
+            try:
+                self.directory.mkdir(parents=True, exist_ok=True)
+                tmp = self.directory / f"{key}.json.tmp"
+                tmp.write_text(json.dumps(entry.to_dict()), encoding="utf-8")
+                tmp.replace(self.directory / f"{key}.json")
+            except OSError as exc:  # a cache that cannot persist is still a cache
+                logger.warning("mutant cache write failed: %s", exc)
+
 
 class MutationEngine:
     """Generates mutants and measures how many a suite catches."""
@@ -105,49 +282,77 @@ class MutationEngine:
         *,
         max_mutants: int = DEFAULT_MAX_MUTANTS,
         per_mutant_timeout: int = DEFAULT_PER_MUTANT_TIMEOUT_S,
+        catalogue_version: str = CATALOGUE_VERSION,
+        cache: MutantCache | None = None,
     ) -> None:
+        if catalogue_version not in CATALOGUES:
+            msg = f"unknown mutation catalogue version {catalogue_version!r}"
+            raise ValueError(msg)
         self.max_mutants = max_mutants
         self.per_mutant_timeout = per_mutant_timeout
+        self.catalogue_version = catalogue_version
+        self.cache = cache
 
     # -- generation --------------------------------------------------------
 
+    def derive(self, function_code: str, max_mutants: int | None = None) -> MutantSet:
+        """Derive (or fetch from cache) the ordered mutant set for an implementation."""
+        limit = self.max_mutants if max_mutants is None else max_mutants
+        digest = implementation_digest(function_code)
+        if self.cache is not None:
+            cached = self.cache.get(digest, self.catalogue_version, limit)
+            if cached is not None:
+                return cached
+        derived = self._derive(function_code, limit, digest)
+        if self.cache is not None:
+            self.cache.put(derived)
+        return derived
+
     def generate_mutants(self, function_code: str, max_mutants: int | None = None) -> list[Mutant]:
-        """Produce up to ``max_mutants`` single-change variants.
+        """Produce up to ``max_mutants`` single-change, non-equivalent variants.
 
         Fully deterministic, with no random seed anywhere: node visit order is
         fixed, operator order is fixed, and selection is a round-robin across
         operators. A seed would only be as reproducible as the seed itself.
         """
-        limit = self.max_mutants if max_mutants is None else max_mutants
+        return list(self.derive(function_code, max_mutants).mutants)
+
+    def _derive(self, function_code: str, limit: int, digest: str) -> MutantSet:
         try:
             tree = ast.parse(function_code)
-        except SyntaxError:
-            return []
+        except (SyntaxError, ValueError, RecursionError):
+            return MutantSet(digest, self.catalogue_version, limit, ())
 
         original = ast.unparse(tree)
         seen: set[str] = {original}
         by_operator: dict[str, list[Mutant]] = {}
-        counter = 0
+        candidates = unparseable = identical = equivalent = 0
 
-        for operator_cls in OPERATORS:
+        for operator_cls in CATALOGUES[self.catalogue_version]:
             produced: list[Mutant] = []
             for index in range(operator_cls.site_count(tree)):
+                candidates += 1
                 transformer = operator_cls(index)
                 try:
                     mutated = transformer.visit(copy.deepcopy(tree))
                     ast.fix_missing_locations(mutated)
                     source = ast.unparse(mutated)
-                except (ValueError, RecursionError, AttributeError):
+                    ast.parse(source)
+                except (SyntaxError, ValueError, RecursionError, AttributeError, TypeError):
+                    unparseable += 1
                     continue
                 # Identical source means the change had no effect: a trivially
-                # equivalent mutant, which no test could ever kill.
+                # equivalent mutant, which no test could ever kill (FR-MU-05).
                 if source in seen:
+                    identical += 1
                     continue
                 seen.add(source)
-                counter += 1
+                if transformer.equivalent:
+                    equivalent += 1
+                    continue
                 produced.append(
                     Mutant(
-                        id=f"m{counter:04d}",
+                        id=f"{operator_cls.name}-{index + 1:03d}",
                         operator=operator_cls.name,
                         line=transformer.line,
                         source=source,
@@ -156,7 +361,21 @@ class MutationEngine:
             if produced:
                 by_operator[operator_cls.name] = produced
 
-        return _round_robin(by_operator, limit)
+        selected = _round_robin(by_operator, limit)
+        per_family: dict[str, int] = {}
+        for mutant in selected:
+            per_family[mutant.operator] = per_family.get(mutant.operator, 0) + 1
+        return MutantSet(
+            implementation_digest=digest,
+            catalogue_version=self.catalogue_version,
+            max_mutants=limit,
+            mutants=tuple(selected),
+            candidates=candidates,
+            discarded_unparseable=unparseable,
+            discarded_identical=identical,
+            excluded_equivalent=equivalent,
+            per_family=per_family,
+        )
 
     # -- scoring -----------------------------------------------------------
 
@@ -171,21 +390,22 @@ class MutationEngine:
     ) -> MutationScore:
         """Run the suite against every mutant and report what it caught."""
         started = time.perf_counter()
-        mutants = self.generate_mutants(function_code)
-        if not mutants:
+        mutant_set = self.derive(function_code)
+        if not mutant_set.mutants:
             return MutationScore.zero(
                 "no mutants could be generated from this function",
                 status=Status.SUCCESS,
                 duration_s=time.perf_counter() - started,
+                catalogue_version=self.catalogue_version,
             )
 
         files = build_files(function_code, test_code, function_name)
         # The runner rewrites the target module for each mutant, so the copy
         # from build_files serves only as the reference implementation.
         payload = [{"id": REFERENCE_ID, "source": files[f"{TARGET_MODULE}.py"]}]
-        payload += [{"id": mutant.id, "source": mutant.source} for mutant in mutants]
+        payload += [{"id": mutant.id, "source": mutant.source} for mutant in mutant_set.mutants]
         files[MUTANTS_FILE] = json.dumps(payload)
-        files[RUNNER_FILE] = _build_runner(self.per_mutant_timeout)
+        files[RUNNER_FILE] = build_runner(self.per_mutant_timeout)
 
         result = executor.execute(
             files, ["python", RUNNER_FILE], timeout=timeout, expect_marker=MARKER
@@ -197,50 +417,72 @@ class MutationEngine:
             return MutationScore.zero(
                 result.detail or "runner produced no result",
                 status=result.status,
-                total_generated=len(mutants),
+                total_generated=len(mutant_set.mutants),
                 duration_s=elapsed,
+                catalogue_version=self.catalogue_version,
             )
 
         verdicts = {str(item.get("id")): str(item.get("outcome")) for item in outcomes["results"]}
+        return score_verdicts(mutant_set, verdicts, status=result.status, duration_s=elapsed)
 
-        if verdicts.get(REFERENCE_ID) != "survived":
-            # The suite does not pass on the correct implementation, so every
-            # "kill" below would be the suite being broken rather than observant.
-            return MutationScore.zero(
-                "the suite does not pass on the unmutated function, so a "
-                "mutation score would be meaningless",
-                status=result.status,
-                total_generated=len(mutants),
-                duration_s=elapsed,
-            )
 
-        killed = survived = broken = timed_out = 0
-        surviving: list[Mutant] = []
-        for mutant in mutants:
-            verdict = verdicts.get(mutant.id, "broken")
-            if verdict == "killed":
-                killed += 1
-            elif verdict == "survived":
-                survived += 1
-                surviving.append(mutant)
-            elif verdict == "timeout":
-                timed_out += 1
-            else:
-                broken += 1
-
-        scored = killed + survived
-        return MutationScore(
-            score=killed / scored if scored else 0.0,
-            killed=killed,
-            survived=survived,
-            broken=broken,
-            timed_out=timed_out,
-            total_generated=len(mutants),
-            reference_passed=True,
-            surviving=tuple(surviving),
-            duration_s=elapsed,
-            status=result.status,
+def score_verdicts(
+    mutant_set: MutantSet,
+    verdicts: Mapping[str, str],
+    *,
+    status: Status,
+    duration_s: float,
+) -> MutationScore:
+    """Turn per-mutant runner verdicts into a score. Shared by every scoring path."""
+    if verdicts.get(REFERENCE_ID) != VERDICT_SURVIVED:
+        # The suite does not pass on the correct implementation, so every
+        # "kill" below would be the suite being broken rather than observant.
+        return MutationScore.zero(
+            "the suite does not pass on the unmutated function, so a "
+            "mutation score would be meaningless",
+            status=status,
+            total_generated=len(mutant_set.mutants),
+            duration_s=duration_s,
+            evaluated=False,
+            catalogue_version=mutant_set.catalogue_version,
         )
+
+    killed = survived = broken = timed_out = 0
+    surviving: list[Mutant] = []
+    outcomes: list[MutantOutcome] = []
+    for mutant in mutant_set.mutants:
+        verdict = verdicts.get(mutant.id, VERDICT_BROKEN)
+        if verdict == VERDICT_KILLED:
+            killed += 1
+        elif verdict == VERDICT_SURVIVED:
+            survived += 1
+            surviving.append(mutant)
+        elif verdict == VERDICT_TIMEOUT:
+            timed_out += 1
+        else:
+            verdict = VERDICT_BROKEN
+            broken += 1
+        outcomes.append(MutantOutcome(mutant.id, mutant.operator, mutant.line, verdict))
+
+    scored = killed + survived
+    return MutationScore(
+        score=killed / scored if scored else 0.0,
+        killed=killed,
+        survived=survived,
+        broken=broken,
+        timed_out=timed_out,
+        total_generated=len(mutant_set.mutants),
+        reference_passed=True,
+        surviving=tuple(surviving),
+        duration_s=duration_s,
+        status=status,
+        detail="" if scored else "no mutant produced a usable verdict",
+        catalogue_version=mutant_set.catalogue_version,
+        excluded_equivalent=mutant_set.excluded_equivalent,
+        discarded_identical=mutant_set.discarded_identical,
+        outcomes=tuple(outcomes),
+        evaluated=True,
+    )
 
 
 def _round_robin(by_operator: dict[str, list[Mutant]], limit: int) -> list[Mutant]:
@@ -248,7 +490,7 @@ def _round_robin(by_operator: dict[str, list[Mutant]], limit: int) -> list[Mutan
 
     Truncating a flat list would bias the set toward whichever operator runs
     first, and the score would then measure robustness against that one class of
-    bug rather than against all six.
+    bug rather than against all six (FR-MU-04).
     """
     selected: list[Mutant] = []
     depth = 0
@@ -266,7 +508,7 @@ def _round_robin(by_operator: dict[str, list[Mutant]], limit: int) -> list[Mutan
     return selected
 
 
-def _build_runner(per_mutant_timeout: int) -> str:
+def build_runner(per_mutant_timeout: int) -> str:
     return (
         _RUNNER_TEMPLATE.replace("__MARKER__", MARKER)
         .replace("__TIMEOUT__", str(per_mutant_timeout))
@@ -279,9 +521,10 @@ def _build_runner(per_mutant_timeout: int) -> str:
 # Every mutant runs in-process, in the same container, to amortise the ~2 s of
 # fixed startup cost. signal.alarm bounds each one individually, so a single
 # non-terminating mutant cannot consume the whole batch's budget. POSIX-only,
-# which is fine: this always executes inside a Linux container.
+# which is fine: this always executes inside a Linux container. The reference
+# is always first; if the suite does not pass on it, no mutant is run.
 _RUNNER_TEMPLATE = """
-import importlib, json, os, pathlib, shutil, signal, sys
+import contextlib, importlib, io, json, os, pathlib, shutil, signal, sys
 
 import pytest
 
@@ -289,8 +532,9 @@ WORK = "/tmp/work"
 os.makedirs(WORK, exist_ok=True)
 shutil.copy("__SUITE__.py", WORK)
 sys.path.insert(0, WORK)
+os.chdir(WORK)
 
-mutants = json.loads(pathlib.Path("__MUTANTS__").read_text())
+mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
 suite_path = os.path.join(WORK, "__SUITE__.py")
 
 
@@ -314,7 +558,8 @@ for entry in mutants:
 
     signal.alarm(__TIMEOUT__)
     try:
-        code = int(pytest.main(["-p", "no:cacheprovider", "--tb=no", "-q", suite_path]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = int(pytest.main(["-p", "no:cacheprovider", "--tb=no", "-q", suite_path]))
         if code == 0:
             outcome = "survived"
         elif code == 1:
@@ -329,6 +574,8 @@ for entry in mutants:
         signal.alarm(0)
 
     results.append({"id": entry["id"], "outcome": outcome})
+    if entry["id"] == "reference" and outcome != "survived":
+        break
 
 sys.stdout.write("__MARKER__" + json.dumps({"results": results}))
 """

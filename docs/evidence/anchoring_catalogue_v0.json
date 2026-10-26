@@ -1,0 +1,321 @@
+{
+  "catalogue_version": "0",
+  "function": "\ndef classify(n):\n    if n < 0:\n        return \"negative\"\n    if n == 0:\n        return \"zero\"\n    return \"positive\"\n",
+  "mutants": [
+    {
+      "id": "legacy_relational-001",
+      "operator": "legacy_relational",
+      "line": 3,
+      "source": "def classify(n):\n    if n <= 0:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_boundary-001",
+      "operator": "legacy_boundary",
+      "line": 3,
+      "source": "def classify(n):\n    if n < 1:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_constant-002",
+      "operator": "legacy_constant",
+      "line": 4,
+      "source": "def classify(n):\n    if n < 0:\n        return ''\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_negation-001",
+      "operator": "legacy_negation",
+      "line": 3,
+      "source": "def classify(n):\n    if not n < 0:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_return-001",
+      "operator": "legacy_return",
+      "line": 4,
+      "source": "def classify(n):\n    if n < 0:\n        return None\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_relational-002",
+      "operator": "legacy_relational",
+      "line": 5,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n != 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_boundary-002",
+      "operator": "legacy_boundary",
+      "line": 3,
+      "source": "def classify(n):\n    if n < -1:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_constant-004",
+      "operator": "legacy_constant",
+      "line": 6,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == 0:\n        return ''\n    return 'positive'"
+    },
+    {
+      "id": "legacy_negation-002",
+      "operator": "legacy_negation",
+      "line": 5,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if not n == 0:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_return-002",
+      "operator": "legacy_return",
+      "line": 6,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == 0:\n        return None\n    return 'positive'"
+    },
+    {
+      "id": "legacy_boundary-003",
+      "operator": "legacy_boundary",
+      "line": 5,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == 1:\n        return 'zero'\n    return 'positive'"
+    },
+    {
+      "id": "legacy_constant-005",
+      "operator": "legacy_constant",
+      "line": 7,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return ''"
+    },
+    {
+      "id": "legacy_return-003",
+      "operator": "legacy_return",
+      "line": 7,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == 0:\n        return 'zero'\n    return None"
+    },
+    {
+      "id": "legacy_boundary-004",
+      "operator": "legacy_boundary",
+      "line": 5,
+      "source": "def classify(n):\n    if n < 0:\n        return 'negative'\n    if n == -1:\n        return 'zero'\n    return 'positive'"
+    }
+  ],
+  "suites": [
+    {
+      "name": "Thorough suite",
+      "code": "\ndef test_negative():\n    assert classify(-5) == \"negative\"\n\n\ndef test_zero():\n    assert classify(0) == \"zero\"\n\n\ndef test_positive():\n    assert classify(7) == \"positive\"\n",
+      "statement_coverage": 1.0,
+      "branch_coverage": 1.0,
+      "covered_branches": 4,
+      "total_branches": 4,
+      "covered_statements": 6,
+      "total_statements": 6,
+      "mutation": {
+        "score": 0.9285714285714286,
+        "killed": 13,
+        "survived": 1,
+        "broken": 0,
+        "indeterminate": 0,
+        "scored": 14,
+        "total_generated": 14,
+        "excluded_equivalent": 0,
+        "discarded_identical": 2,
+        "reference_passed": true,
+        "contributes": true,
+        "catalogue_version": "0",
+        "status": "success",
+        "detail": "",
+        "outcomes": [
+          {
+            "id": "legacy_relational-001",
+            "operator": "legacy_relational",
+            "line": 3,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_boundary-001",
+            "operator": "legacy_boundary",
+            "line": 3,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_constant-002",
+            "operator": "legacy_constant",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_negation-001",
+            "operator": "legacy_negation",
+            "line": 3,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_return-001",
+            "operator": "legacy_return",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_relational-002",
+            "operator": "legacy_relational",
+            "line": 5,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_boundary-002",
+            "operator": "legacy_boundary",
+            "line": 3,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_constant-004",
+            "operator": "legacy_constant",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_negation-002",
+            "operator": "legacy_negation",
+            "line": 5,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_return-002",
+            "operator": "legacy_return",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_boundary-003",
+            "operator": "legacy_boundary",
+            "line": 5,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_constant-005",
+            "operator": "legacy_constant",
+            "line": 7,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_return-003",
+            "operator": "legacy_return",
+            "line": 7,
+            "verdict": "killed"
+          },
+          {
+            "id": "legacy_boundary-004",
+            "operator": "legacy_boundary",
+            "line": 5,
+            "verdict": "killed"
+          }
+        ]
+      },
+      "coverage_seconds": 2.262606500182301,
+      "mutation_seconds": 2.5534864999353886
+    },
+    {
+      "name": "Hollow suite (no assertions)",
+      "code": "\ndef test_it_runs():\n    classify(7)\n\n\ndef test_it_runs_again():\n    classify(-1)\n    classify(0)\n",
+      "statement_coverage": 1.0,
+      "branch_coverage": 1.0,
+      "covered_branches": 4,
+      "total_branches": 4,
+      "covered_statements": 6,
+      "total_statements": 6,
+      "mutation": {
+        "score": 0.0,
+        "killed": 0,
+        "survived": 14,
+        "broken": 0,
+        "indeterminate": 0,
+        "scored": 14,
+        "total_generated": 14,
+        "excluded_equivalent": 0,
+        "discarded_identical": 2,
+        "reference_passed": true,
+        "contributes": true,
+        "catalogue_version": "0",
+        "status": "success",
+        "detail": "",
+        "outcomes": [
+          {
+            "id": "legacy_relational-001",
+            "operator": "legacy_relational",
+            "line": 3,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_boundary-001",
+            "operator": "legacy_boundary",
+            "line": 3,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_constant-002",
+            "operator": "legacy_constant",
+            "line": 4,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_negation-001",
+            "operator": "legacy_negation",
+            "line": 3,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_return-001",
+            "operator": "legacy_return",
+            "line": 4,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_relational-002",
+            "operator": "legacy_relational",
+            "line": 5,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_boundary-002",
+            "operator": "legacy_boundary",
+            "line": 3,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_constant-004",
+            "operator": "legacy_constant",
+            "line": 6,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_negation-002",
+            "operator": "legacy_negation",
+            "line": 5,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_return-002",
+            "operator": "legacy_return",
+            "line": 6,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_boundary-003",
+            "operator": "legacy_boundary",
+            "line": 5,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_constant-005",
+            "operator": "legacy_constant",
+            "line": 7,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_return-003",
+            "operator": "legacy_return",
+            "line": 7,
+            "verdict": "survived"
+          },
+          {
+            "id": "legacy_boundary-004",
+            "operator": "legacy_boundary",
+            "line": 5,
+            "verdict": "survived"
+          }
+        ]
+      },
+      "coverage_seconds": 2.2244700000155717,
+      "mutation_seconds": 2.5078749998938292
+    }
+  ],
+  "leftover_containers": 0
+}
