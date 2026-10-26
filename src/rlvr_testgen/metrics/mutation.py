@@ -45,6 +45,7 @@ from rlvr_testgen.metrics.harness import (
     build_files,
     parse_payload,
 )
+from rlvr_testgen.metrics.isolation import ISOLATED_CORE
 from rlvr_testgen.metrics.operators import CATALOGUE_VERSION, CATALOGUES
 from rlvr_testgen.sandbox.executor import SandboxExecutor
 from rlvr_testgen.sandbox.result import Status
@@ -412,7 +413,8 @@ class MutationEngine:
         )
         elapsed = time.perf_counter() - started
 
-        outcomes = parse_payload(result.stdout)
+        # Only a runner that exited cleanly wrote the last word on stdout.
+        outcomes = parse_payload(result.stdout) if result.ok else None
         if not isinstance(outcomes, dict) or "results" not in outcomes:
             return MutationScore.zero(
                 result.detail or "runner produced no result",
@@ -518,83 +520,34 @@ def build_runner(per_mutant_timeout: int) -> str:
     )
 
 
-# Every mutant runs in-process, in the same container, to amortise the ~2 s of
-# fixed startup cost. POSIX-only, which is fine: this always executes inside a
-# Linux container. The reference is always first; if the suite does not pass
-# on it, no mutant is run.
-#
-# Timeout detection does NOT rely on pytest's exit code. The alarm raises
-# inside the test, and pytest records any exception there as an ordinary test
-# failure - so before 26 Oct 2026 a non-terminating mutant was scored
-# "killed", contrary to the documented design, and a suite asserting nothing
-# was credited with every infinite-loop mutant. The handler now sets a flag
-# that decides the verdict, an interval timer keeps interrupting a loop that
-# pytest swallowed, and -x stops the session at the first failure.
-MUTANT_LOOP = """
-class Timeout(BaseException):
-    pass
-
-
-TIMED_OUT = [False]
-
-
-def _on_alarm(signum, frame):
-    TIMED_OUT[0] = True
-    raise Timeout()
-
-
-signal.signal(signal.SIGALRM, _on_alarm)
-
-
-def run_mutant(source, timeout):
-    pathlib.Path(WORK, "__TARGET__.py").write_text(source)
-    for name in list(sys.modules):
-        if name == "__TARGET__" or name.startswith("__SUITE__"):
-            sys.modules.pop(name, None)
-    importlib.invalidate_caches()
-    TIMED_OUT[0] = False
-    signal.setitimer(signal.ITIMER_REAL, timeout, 0.5)
-    code = None
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            code = int(pytest.main(["-p", "no:cacheprovider", "--tb=no", "-q", "-x", suite_path]))
-    except BaseException:
-        code = None
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0, 0)
-    if TIMED_OUT[0]:
-        return "timeout"
-    if code == 0:
-        return "survived"
-    if code == 1:
-        return "killed"
-    return "broken"
-"""
-
+# Every run happens in a forked child (metrics/isolation.py): the child cannot
+# write to the stream the host parses, verdicts come from its exit status, and
+# the parent enforces each timeout by killing it. This replaced an in-process
+# loop on 26 Oct 2026 after two defects were found in it: a non-terminating
+# mutant was scored "killed" (pytest swallowed the alarm), and a suite could
+# forge the whole report through pytest's saved stdout descriptor.
 _RUNNER_TEMPLATE = (
     """
-import contextlib, importlib, io, json, os, pathlib, shutil, signal, sys
-
-import pytest
+import json, os, pathlib, shutil, sys
 
 WORK = "/tmp/work"
+TARGET = "__TARGET__"
+SUITE = "__SUITE__"
 os.makedirs(WORK, exist_ok=True)
-shutil.copy("__SUITE__.py", WORK)
+shutil.copyfile(SUITE + ".py", os.path.join(WORK, SUITE + ".py"))
 sys.path.insert(0, WORK)
 os.chdir(WORK)
-
 mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
-suite_path = os.path.join(WORK, "__SUITE__.py")
 """
-    + MUTANT_LOOP
+    + ISOLATED_CORE
     + """
 results = []
 for entry in mutants:
-    outcome = run_mutant(entry["source"], __TIMEOUT__)
+    outcome = verdict(isolated_run(entry["source"], __TIMEOUT__))
     results.append({"id": entry["id"], "outcome": outcome})
     if entry["id"] == "reference" and outcome != "survived":
         break
 
-sys.stdout.write("__MARKER__" + json.dumps({"results": results}))
+emit("__MARKER__", {"results": results})
 """
 )

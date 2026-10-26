@@ -34,8 +34,8 @@ from rlvr_testgen.metrics.harness import (
     build_files,
     parse_payload,
 )
+from rlvr_testgen.metrics.isolation import ISOLATED_CORE
 from rlvr_testgen.metrics.mutation import (
-    MUTANT_LOOP,
     REFERENCE_ID,
     VERDICT_SURVIVED,
     MutantSet,
@@ -88,7 +88,9 @@ def measure_suite(
 
     result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout, expect_marker=MARKER)
     elapsed = time.perf_counter() - started
-    payload = parse_payload(result.stdout)
+    # The runner kills every other process before writing, and only a runner
+    # that exited cleanly wrote the last word: anything else is not trusted.
+    payload = parse_payload(result.stdout) if result.ok else None
 
     if payload is None or "execution" not in payload:
         detail = result.detail or "runner produced no result"
@@ -149,14 +151,26 @@ def _execution(data: dict[str, Any], status: Status, elapsed: float) -> Executio
     if data.get("timed_out"):
         return ExecutionMetrics.zero(Status.TIMEOUT, "suite exceeded its time limit", elapsed)
     collected = int(data.get("collected", 0))
+    passed = int(data.get("passed", 0))
+    failed = int(data.get("failed", 0))
+    collect_errors = int(data.get("collect_errors", 0))
+    # The counts arrive from the child over a pipe and are not trusted on their
+    # own; the exit status was observed by the parent. Reconcile towards the
+    # exit status so forged counts cannot turn a failing run into a passing one.
+    exit_code = data.get("exit_code")
+    if exit_code == 1:
+        failed = max(failed, 1)
+    elif exit_code != 0:
+        passed = 0
+        collect_errors = max(collect_errors, 1)
     return ExecutionMetrics(
         status=status,
         collected=collected,
-        passed=int(data.get("passed", 0)),
-        failed=int(data.get("failed", 0)),
+        passed=passed,
+        failed=failed,
         errored=int(data.get("errored", 0)),
         skipped=int(data.get("skipped", 0)),
-        collect_errors=int(data.get("collect_errors", 0)),
+        collect_errors=collect_errors,
         exit_code=data.get("exit_code"),
         duration_s=elapsed,
         failing=tuple(str(item) for item in data.get("failing", [])),
@@ -192,7 +206,7 @@ def _coverage(payload: dict[str, Any], status: Status, elapsed: float) -> Covera
 
 def _build_runner(per_mutant_timeout: int, reference_timeout: int) -> str:
     return (
-        _RUNNER.replace("__MUTANT_LOOP__", MUTANT_LOOP)
+        _RUNNER.replace("__ISOLATED_CORE__", ISOLATED_CORE)
         .replace("__MARKER__", MARKER)
         .replace("__TARGET__", TARGET_MODULE)
         .replace("__SUITE__", TEST_MODULE)
@@ -203,112 +217,51 @@ def _build_runner(per_mutant_timeout: int, reference_timeout: int) -> str:
 
 
 _RUNNER = """
-import contextlib, importlib, io, json, os, pathlib, shutil, signal, sys, time
-
-import coverage
-import pytest
+import json, os, pathlib, shutil, sys, time
 
 WORK = "/tmp/work"
+TARGET = "__TARGET__"
+SUITE = "__SUITE__"
 os.makedirs(WORK, exist_ok=True)
-shutil.copy("__SUITE__.py", WORK)
-shutil.copyfile("__TARGET__.py", os.path.join(WORK, "__TARGET__.py"))
+shutil.copyfile(SUITE + ".py", os.path.join(WORK, SUITE + ".py"))
+reference_source = pathlib.Path(TARGET + ".py").read_text()
 sys.path.insert(0, WORK)
 os.chdir(WORK)
-suite_path = os.path.join(WORK, "__SUITE__.py")
 mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
 
-__MUTANT_LOOP__
+__ISOLATED_CORE__
 
-
-class Recorder:
-    def __init__(self):
-        self.collected = 0
-        self.passed = 0
-        self.failed = 0
-        self.errored = 0
-        self.skipped = 0
-        self.collect_errors = 0
-        self.failing = []
-
-    def pytest_collection_finish(self, session):
-        self.collected = len(session.items)
-
-    def pytest_collectreport(self, report):
-        if report.failed:
-            self.collect_errors += 1
-
-    def pytest_runtest_logreport(self, report):
-        if report.when == "call":
-            if report.outcome == "passed":
-                self.passed += 1
-            elif report.outcome == "failed":
-                self.failed += 1
-                self.failing.append(report.nodeid)
-            elif report.outcome == "skipped":
-                self.skipped += 1
-        elif report.outcome == "failed":
-            self.errored += 1
-            self.failing.append(report.nodeid)
-
-
-payload = {}
-recorder = Recorder()
-cov = coverage.Coverage(branch=True, source=["__TARGET__"], data_file="/tmp/.coverage")
-TIMED_OUT[0] = False
-signal.setitimer(signal.ITIMER_REAL, __REFERENCE_TIMEOUT__, 0.5)
-started = time.perf_counter()
-code = None
-try:
-    cov.start()
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            code = int(pytest.main(
-                ["-p", "no:cacheprovider", "--tb=no", "-q", suite_path], plugins=[recorder]
-            ))
-    finally:
-        cov.stop()
-        cov.save()
-except BaseException:
-    code = None
-finally:
-    signal.setitimer(signal.ITIMER_REAL, 0, 0)
-payload["reference_seconds"] = time.perf_counter() - started
-payload["execution"] = {
-    "exit_code": code,
-    "timed_out": TIMED_OUT[0],
-    "collected": recorder.collected,
-    "passed": recorder.passed,
-    "failed": recorder.failed,
-    "errored": recorder.errored,
-    "skipped": recorder.skipped,
-    "collect_errors": recorder.collect_errors,
-    "failing": recorder.failing[:20],
+reference = isolated_run(
+    reference_source, __REFERENCE_TIMEOUT__, collect=True, with_coverage=True
+)
+report = reference["report"]
+execution = dict(report.get("execution") or {})
+execution["exit_code"] = reference["exit_code"]
+execution["timed_out"] = reference["timed_out"]
+payload = {
+    "reference_seconds": reference["seconds"],
+    "execution": execution,
+    "coverage": report.get("coverage") or {},
+    "missing_lines": report.get("missing_lines") or [],
 }
-try:
-    cov.json_report(outfile="/tmp/cov.json")
-    with open("/tmp/cov.json") as handle:
-        report = json.load(handle)
-    files = report.get("files", {})
-    entry = files.get("__TARGET__.py")
-    if entry is None and files:
-        entry = next(iter(files.values()))
-    entry = entry or {}
-    payload["coverage"] = entry.get("summary", {})
-    payload["missing_lines"] = entry.get("missing_lines", [])
-except BaseException as exc:
-    payload["coverage_error"] = "{}: {}".format(type(exc).__name__, exc)
+if report.get("coverage_error"):
+    payload["coverage_error"] = report["coverage_error"]
 
 all_passed = (
-    code == 0 and not TIMED_OUT[0] and recorder.collected > 0
-    and recorder.failed == 0 and recorder.errored == 0 and recorder.passed > 0
+    reference["exit_code"] == 0 and not reference["timed_out"]
+    and execution.get("collected", 0) > 0 and execution.get("passed", 0) > 0
+    and execution.get("failed", 0) == 0 and execution.get("errored", 0) == 0
 )
 results = []
-started = time.perf_counter()
+started = time.monotonic()
 if all_passed:
     for entry in mutants:
-        results.append({"id": entry["id"], "outcome": run_mutant(entry["source"], __PER_MUTANT__)})
-payload["mutation_seconds"] = time.perf_counter() - started
+        results.append({
+            "id": entry["id"],
+            "outcome": verdict(isolated_run(entry["source"], __PER_MUTANT__)),
+        })
+payload["mutation_seconds"] = time.monotonic() - started
 payload["mutants"] = results
 
-sys.stdout.write("__MARKER__" + json.dumps(payload))
+emit("__MARKER__", payload)
 """
