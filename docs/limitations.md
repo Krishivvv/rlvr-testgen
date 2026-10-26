@@ -1,0 +1,45 @@
+# Limitations and threats to validity
+
+This page lists every known way the results of this project could mislead. Each claim the project makes is bounded by the items below. Read it before quoting any number.
+
+## What has and has not been done
+
+| Component | State on 27 Oct 2026 |
+| --------- | -------------------- |
+| Verifier: sandbox, structural analysis, coverage, mutation | **Implemented and tested.** Every test was run against the real Docker daemon. |
+| Composite reward and adversarial audit | **Implemented and measured.** Residual attacks reported. |
+| Evaluation harness and generator backends | **Implemented and tested** (stub generator, integration test). |
+| B0/B1 baselines | **Pilot only:** a seeded subset of 8 tasks per split, 5 samples each, quantised q4_k_m model, laptop CPU. |
+| Supervised fine-tuning (B2), GRPO (B3), ablation (B4), seeds, serving demo on a GPU | **Not run.** Code and configs exist; no model has been trained. |
+
+**The verifier and the learner are different components.** Everything measured here concerns the verifier, plus untrained-model baselines. **No claim of this project is about a trained policy yet.**
+
+## Measurement validity
+
+1. **Mutation score is a proxy (SRS A5).** It measures detection of six syntactic defect families (catalogue v1, SRS Appendix A), not real-world defects in general. A score of 0.82 does not mean "catches 82% of bugs".
+2. **Equivalent mutants.** Only cheaply provable equivalent mutants are excluded. The rest place an unknown ceiling below 1.0 on attainable mutation score, unevenly across tasks.
+3. **Timeouts and import failures are excluded, not counted as kills.** This is a deliberate, conservative reading of FR-MS-05 that lowers scores relative to the SRS rule (`docs/srs_reconciliation.md`).
+4. **Anchoring is a dataflow approximation.** "This assertion depends on the target's result" is computed intra-function, plus one level of helper calls. Unusual code can be misjudged either way. For example, a value passed through a container mutated in place may not be tracked.
+5. **Structural detectors catch what they were built to catch.** Assertion shotgunning (audit attack 12) is not detectable by syntax and still scores 1.000. Attacks 6 and 15 keep 0.700.
+6. **Process-level residual.** A suite can still lie about its own reference-run counts and coverage over the report pipe. It cannot obtain a mutation kill. Out-of-process coverage would close this.
+7. **Length is counted in Python lexical tokens,** not model tokens.
+
+## Data validity
+
+1. **Contamination (SRS A4).** MBPP and HumanEval are almost certainly in the base model's pre-training data. So is the out-of-distribution split, which is copied from the CPython standard library and `requests`. That split is outside the benchmarks; it is not unseen code.
+2. **The real split was selected by the AI assistant,** not hand-curated by the student as the plan requires, and its reference tests were written for this project. Every record says so. One authored expectation was wrong and was caught by sandbox verification. The split must be reviewed by the student before it supports a reported claim.
+3. **HumanEval is the validation split.** Once it is used for checkpoint selection it is no longer a clean test set.
+4. **Nine duplicate implementations exist inside MBPP;** they were removed. MBPP functions are short (median 5 lines), so many have few mutation sites.
+
+## Baseline validity
+
+1. **Pilot sample size.** Eight tasks per split with five samples each gives wide uncertainty. Standard deviations across tasks are reported and are large. The pilot results describe base-model behaviour on that subset only.
+2. **Quantisation.** The CPU baseline uses a 4-bit GGUF build of Qwen2.5-Coder-1.5B-Instruct served by llama.cpp. A transformers or GPU build may behave differently.
+3. **Token budget.** A 512-token generation limit truncates some long suites, especially large `parametrize` tables. Truncation is recorded as its own category (`fenced_unclosed` extraction), not as a model-quality failure.
+4. **One prompt wording per baseline.** Prompt sensitivity was not studied.
+
+## Engineering and environment
+
+1. **Windows host, Docker Desktop on WSL2.** Container lifecycle cost is higher than on native Linux. All latency figures are for this laptop (`docs/reward_performance.md`).
+2. **CI has been written but not observed running on GitHub** (see the execution log in the progress report).
+3. **Reward weights, the audit floor and the monitor thresholds are provisional.** None has been tuned against data.
