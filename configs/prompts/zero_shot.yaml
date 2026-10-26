@@ -1,0 +1,15 @@
+# B0 - zero-shot prompt (SRS FR-BL-01). Changing any text changes the prompt digest.
+prompt:
+  name: zero_shot
+  system: >-
+    You are an expert Python engineer who writes thorough pytest unit tests.
+  user: |-
+    Write pytest unit tests for the function `{function_name}` below.
+
+    The function is already defined and importable by name in the module your tests run in.
+    Do not redefine, copy, or mock it. Test its behaviour, including edge cases and error paths.
+    Return only one Python code block.
+
+    ```python
+    {function_code}
+    ```

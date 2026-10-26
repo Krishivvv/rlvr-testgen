@@ -1,0 +1,20 @@
+# B1 - few-shot prompt (SRS FR-BL-02). Exemplars come exclusively from the training
+# split (MBPP); each is shown with its reference tests and is excluded from evaluation.
+prompt:
+  name: few_shot
+  system: >-
+    You are an expert Python engineer who writes thorough pytest unit tests.
+  user: |-
+    Write pytest unit tests for the function `{function_name}` below.
+
+    The function is already defined and importable by name in the module your tests run in.
+    Do not redefine, copy, or mock it. Test its behaviour, including edge cases and error paths.
+    Return only one Python code block.
+
+    ```python
+    {function_code}
+    ```
+  exemplars:
+    - mbpp/9
+    - mbpp/28
+    - mbpp/29

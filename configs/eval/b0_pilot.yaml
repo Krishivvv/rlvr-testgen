@@ -1,0 +1,27 @@
+# B0 PILOT evaluation on the local CPU (llama.cpp, free).
+#
+# A pilot, not the full FR-BL-01 evaluation: a seeded subset of tasks per split,
+# because CPU generation runs at ~15 tokens/s on the development laptop. The
+# full-split evaluation is the same command with tasks_per_split: null.
+# Decoding parameters are identical for B0 and B1 (FR-BL-03).
+eval:
+  name: b0_zero_shot_pilot
+  baseline: B0
+  prompt: configs/prompts/zero_shot.yaml
+  reward: configs/reward/default.yaml
+  splits: [mbpp, humaneval, real]
+  tasks_per_split: 8
+  selection_seed: 20261026
+  samples_per_task: 5
+  # pass@k success criterion (SRS Appendix D): mutation score >= threshold.
+  pass_threshold: 0.5
+  decoding:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1234
+  generator:
+    backend: llama.cpp-server
+    base_url: http://127.0.0.1:8089
+    model_path: ../_models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+    model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (q4_k_m)
