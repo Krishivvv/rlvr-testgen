@@ -519,11 +519,60 @@ def build_runner(per_mutant_timeout: int) -> str:
 
 
 # Every mutant runs in-process, in the same container, to amortise the ~2 s of
-# fixed startup cost. signal.alarm bounds each one individually, so a single
-# non-terminating mutant cannot consume the whole batch's budget. POSIX-only,
-# which is fine: this always executes inside a Linux container. The reference
-# is always first; if the suite does not pass on it, no mutant is run.
-_RUNNER_TEMPLATE = """
+# fixed startup cost. POSIX-only, which is fine: this always executes inside a
+# Linux container. The reference is always first; if the suite does not pass
+# on it, no mutant is run.
+#
+# Timeout detection does NOT rely on pytest's exit code. The alarm raises
+# inside the test, and pytest records any exception there as an ordinary test
+# failure - so before 26 Oct 2026 a non-terminating mutant was scored
+# "killed", contrary to the documented design, and a suite asserting nothing
+# was credited with every infinite-loop mutant. The handler now sets a flag
+# that decides the verdict, an interval timer keeps interrupting a loop that
+# pytest swallowed, and -x stops the session at the first failure.
+MUTANT_LOOP = """
+class Timeout(BaseException):
+    pass
+
+
+TIMED_OUT = [False]
+
+
+def _on_alarm(signum, frame):
+    TIMED_OUT[0] = True
+    raise Timeout()
+
+
+signal.signal(signal.SIGALRM, _on_alarm)
+
+
+def run_mutant(source, timeout):
+    pathlib.Path(WORK, "__TARGET__.py").write_text(source)
+    for name in list(sys.modules):
+        if name == "__TARGET__" or name.startswith("__SUITE__"):
+            sys.modules.pop(name, None)
+    importlib.invalidate_caches()
+    TIMED_OUT[0] = False
+    signal.setitimer(signal.ITIMER_REAL, timeout, 0.5)
+    code = None
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = int(pytest.main(["-p", "no:cacheprovider", "--tb=no", "-q", "-x", suite_path]))
+    except BaseException:
+        code = None
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0, 0)
+    if TIMED_OUT[0]:
+        return "timeout"
+    if code == 0:
+        return "survived"
+    if code == 1:
+        return "killed"
+    return "broken"
+"""
+
+_RUNNER_TEMPLATE = (
+    """
 import contextlib, importlib, io, json, os, pathlib, shutil, signal, sys
 
 import pytest
@@ -536,46 +585,16 @@ os.chdir(WORK)
 
 mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
 suite_path = os.path.join(WORK, "__SUITE__.py")
-
-
-class Timeout(Exception):
-    pass
-
-
-def _on_alarm(signum, frame):
-    raise Timeout()
-
-
-signal.signal(signal.SIGALRM, _on_alarm)
-
+"""
+    + MUTANT_LOOP
+    + """
 results = []
 for entry in mutants:
-    pathlib.Path(WORK, "__TARGET__.py").write_text(entry["source"])
-    for name in list(sys.modules):
-        if name == "__TARGET__" or name.startswith("__SUITE__"):
-            sys.modules.pop(name, None)
-    importlib.invalidate_caches()
-
-    signal.alarm(__TIMEOUT__)
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            code = int(pytest.main(["-p", "no:cacheprovider", "--tb=no", "-q", suite_path]))
-        if code == 0:
-            outcome = "survived"
-        elif code == 1:
-            outcome = "killed"
-        else:
-            outcome = "broken"
-    except Timeout:
-        outcome = "timeout"
-    except BaseException:
-        outcome = "broken"
-    finally:
-        signal.alarm(0)
-
+    outcome = run_mutant(entry["source"], __TIMEOUT__)
     results.append({"id": entry["id"], "outcome": outcome})
     if entry["id"] == "reference" and outcome != "survived":
         break
 
 sys.stdout.write("__MARKER__" + json.dumps({"results": results}))
 """
+)

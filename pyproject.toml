@@ -19,6 +19,7 @@ dependencies = [
     "datasets>=3.0",
     # Transitive via datasets, but used directly for the processed-split cache.
     "pyarrow>=17.0",
+    "pyyaml>=6.0",
 ]
 
 [dependency-groups]
@@ -116,6 +117,12 @@ ignore_missing_imports = true
 # code. Both are added here only now, on the day they actually landed.
 [[tool.mypy.overrides]]
 module = ["datasets.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+# PyYAML ships no stubs. Every call into it is confined to rewards/config.py and
+# the config loader, so `Any` stops at that boundary.
+[[tool.mypy.overrides]]
+module = ["yaml", "yaml.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------

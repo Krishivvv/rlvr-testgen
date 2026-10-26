@@ -1,0 +1,52 @@
+# Composite mutation-anchored reward - SRS Appendix B, as reconciled on 26 Oct 2026.
+#
+# R = sum(weight_i * component_i) - p1 * triviality - p2 * length, clamped to [0, 1]
+#
+# The weights are PROVISIONAL (ADR-002): a starting point for tuning and for the
+# FR-EV-03 ablation, not a derived optimum. Changing any value changes the
+# configuration digest recorded against every reward.
+reward:
+  version: 1
+  name: default
+  provisional: true
+  components:
+    validity:          { weight: 0.10, normalise: binary }
+    execution:         { weight: 0.10, normalise: binary }
+    passes_on_correct: { weight: 0.20, normalise: ratio }
+    branch_coverage:   { weight: 0.20, normalise: ratio }
+    mutation_score:    { weight: 0.40, normalise: ratio }
+  penalties:
+    triviality:
+      coefficient: 0.30
+      # Post-audit criteria (docs/reward_audit.md). Suite-level criteria give a
+      # raw penalty of 1.0; per-test criteria give the defective-test fraction.
+      criteria:
+        - no_assertion
+        - no_target_reference
+        - tautological_assertion
+        - unanchored_assertion
+        - type_only_assertion
+        - suppressed_exception
+        - excessive_tolerance
+        - target_mocked
+        - reference_copy
+        - duplicate_tests
+    length:
+      coefficient: 0.10
+      threshold_tokens: 600
+      # Continuous beyond the threshold (Appendix E, attack 11), reaching the
+      # full penalty after a further ramp_tokens tokens.
+      mode: continuous
+      ramp_tokens: 600
+      unit: python_lexical_tokens
+  clamp: [0.0, 1.0]
+mutation:
+  catalogue_version: "1"
+  max_mutants: 20
+  per_mutant_timeout_s: 5
+limits:
+  max_tests_considered: 20
+  approx_tolerance_bound: 0.01
+sandbox:
+  reference_timeout_s: 20
+  container_timeout_s: 180

@@ -1631,6 +1631,7 @@ dependencies = [
     { name = "datasets" },
     { name = "docker" },
     { name = "pyarrow" },
+    { name = "pyyaml" },
     { name = "requests" },
 ]
 
@@ -1647,6 +1648,7 @@ requires-dist = [
     { name = "datasets", specifier = ">=3.0" },
     { name = "docker", specifier = ">=7.1" },
     { name = "pyarrow", specifier = ">=17.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "requests", specifier = ">=2.32" },
 ]
 

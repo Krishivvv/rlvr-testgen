@@ -334,3 +334,46 @@ class TestScoring:
             "def test_oops(:\n", CLASSIFY, executor=executor, function_name="classify"
         )
         assert result.score == 0.0
+
+
+COUNTDOWN = "def countdown(n):\n    while n > 0:\n        n -= 1\n    return n\n"
+
+
+@pytest.mark.docker
+@requires_docker
+class TestNonTerminatingMutants:
+    """Regression for the defect found on 26 Oct 2026.
+
+    pytest records the alarm's exception as an ordinary test failure, so a
+    mutant that never terminates used to be scored "killed" - crediting a
+    suite that asserts nothing with every infinite-loop mutant.
+    """
+
+    def test_hollow_suite_gets_no_credit_for_infinite_loops(
+        self, executor: SandboxExecutor
+    ) -> None:
+        result = MutationEngine(per_mutant_timeout=2).compute_mutation_score(
+            "def test_a():\n    countdown(3)\n    countdown(-2)\n",
+            COUNTDOWN,
+            executor=executor,
+            function_name="countdown",
+        )
+        assert result.reference_passed
+        assert result.killed == 0
+        assert result.timed_out >= 1
+        assert result.score == 0.0
+        verdicts = {o.id: o.verdict for o in result.outcomes}
+        assert verdicts["AOR-001"] == "timeout"  # n += 1 never terminates for n = 3
+
+    def test_real_detection_before_a_loop_still_counts(self, executor: SandboxExecutor) -> None:
+        result = MutationEngine(per_mutant_timeout=2).compute_mutation_score(
+            "def test_a():\n    assert countdown(3) == 0\n\n"
+            "def test_b():\n    assert countdown(-2) == -2\n",
+            COUNTDOWN,
+            executor=executor,
+            function_name="countdown",
+        )
+        verdicts = {o.id: o.verdict for o in result.outcomes}
+        assert verdicts["AOR-001"] == "timeout"
+        assert verdicts["CND-001"] == "killed"  # test_a fails before any loop
+        assert result.score == 1.0

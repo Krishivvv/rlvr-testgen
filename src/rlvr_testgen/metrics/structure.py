@@ -105,6 +105,10 @@ class AssertionRecord:
     tautological: bool
     type_only: bool
     excessive_tolerance: bool
+    #: The narrow pre-audit detector: a truthy literal, or a comparison of two
+    #: equal literals (``assert True``, ``assert 1 == 1``). Kept so the reward
+    #: definition that existed before the adversarial audit can be reproduced.
+    constant_true: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +135,11 @@ class TestRecord:
     def type_only(self) -> bool:
         anchored = [a for a in self.assertions if a.anchored and not a.tautological]
         return bool(anchored) and all(a.type_only for a in anchored)
+
+    @property
+    def constant_only(self) -> bool:
+        """Every assertion is a literal tautology (the pre-audit criterion)."""
+        return bool(self.assertions) and all(a.constant_true for a in self.assertions)
 
     @property
     def defective(self) -> bool:
@@ -585,6 +594,7 @@ class _Analyser:
                         tautological=item.tautological,
                         type_only=item.type_only,
                         excessive_tolerance=item.excessive_tolerance,
+                        constant_true=item.constant_true,
                     )
                 )
 
@@ -623,10 +633,12 @@ class _Analyser:
         kind = kinds[0]
         line = getattr(node, "lineno", 0)
 
+        constant_true = False
         if isinstance(node, ast.Assert):
             expr: ast.AST = node.test
             tautological = self._tautological(node.test)
             type_only = _type_only(node.test)
+            constant_true = _constant_true(node.test)
         elif isinstance(node, ast.With | ast.AsyncWith):
             # pytest.raises: the checked behaviour is the with-body.
             expr = ast.Module(body=node.body, type_ignores=[])
@@ -646,6 +658,7 @@ class _Analyser:
             tautological=tautological,
             type_only=type_only,
             excessive_tolerance=self._excessive_tolerance(node),
+            constant_true=constant_true,
         )
 
     def _tautological(self, node: ast.expr) -> bool:
@@ -785,6 +798,19 @@ class _Analyser:
             ):
                 return True
         return False
+
+
+def _constant_true(node: ast.expr) -> bool:
+    if isinstance(node, ast.Constant):
+        return bool(node.value)
+    return (
+        isinstance(node, ast.Compare)
+        and len(node.ops) == 1
+        and isinstance(node.ops[0], ast.Eq)
+        and isinstance(node.left, ast.Constant)
+        and isinstance(node.comparators[0], ast.Constant)
+        and bool(node.left.value == node.comparators[0].value)
+    )
 
 
 def _is_broad(node: ast.expr | None) -> bool:
