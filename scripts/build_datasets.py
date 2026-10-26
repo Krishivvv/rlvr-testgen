@@ -12,7 +12,9 @@ else does not.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
+import json
 import logging
 import statistics
 import textwrap
@@ -31,12 +33,15 @@ from rlvr_testgen.data.loaders import (
 )
 from rlvr_testgen.data.schema import TestGenExample
 from rlvr_testgen.data.validation import VerificationReport, verify_examples
+from rlvr_testgen.metrics.mutation import implementation_digest
 from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REAL = REPO_ROOT / "data" / "real_functions.jsonl"
 DEFAULT_OUT = REPO_ROOT / "data" / "processed"
 DEFAULT_DOCS = REPO_ROOT / "docs" / "datasets.md"
+DEFAULT_MANIFEST = REPO_ROOT / "docs" / "corpus_manifest.json"
+CORPUS_VERSION = "1"
 
 logger = logging.getLogger("build_datasets")
 
@@ -122,6 +127,58 @@ def summarise(
     )
 
 
+def deduplicate(
+    splits: Sequence[tuple[str, str, list[TestGenExample]]],
+) -> tuple[list[tuple[str, str, list[TestGenExample]]], list[dict[str, str]]]:
+    """SRS FR-CR-03: one record per normalised implementation digest, across all splits.
+
+    Splits are visited in order (train, validation, test), so a function that
+    appears in two splits stays in the earlier one and is dropped from the
+    later one - keeping the held-out split free of anything seen in training.
+    """
+    seen: dict[str, str] = {}
+    duplicates: list[dict[str, str]] = []
+    result = []
+    for name, purpose, examples in splits:
+        kept = []
+        for example in examples:
+            digest = implementation_digest(example.reference_solution)
+            if digest in seen:
+                duplicates.append({"dropped": example.id, "duplicate_of": seen[digest]})
+                continue
+            seen[digest] = example.id
+            kept.append(example)
+        result.append((name, purpose, kept))
+    return result, duplicates
+
+
+def split_digest(examples: Sequence[TestGenExample]) -> str:
+    """SRS FR-CR-08: digest over the ordered task identifiers of a split."""
+    return hashlib.sha256("\n".join(e.id for e in examples).encode("utf-8")).hexdigest()
+
+
+def render_provenance(examples: Sequence[TestGenExample]) -> list[str]:
+    if not examples:
+        return []
+    lines = [
+        "",
+        "## Provenance of the `real` split",
+        "",
+        "Every function was copied verbatim from the installed source of a published",
+        "package by `scripts/harvest_real_functions.py`; the line range, version and",
+        "licence are recorded per record. **The selection was made by the AI",
+        "assistant and is pending the student's manual review; the reference tests",
+        "were written for this project (not taken from the packages) and are kept",
+        "only because they pass against the real implementation in the sandbox.**",
+        "",
+        "| Id | Origin | Licence | Difficulty |",
+        "| -- | ------ | ------- | ---------- |",
+    ]
+    for e in examples:
+        lines.append(f"| `{e.id}` | {e.origin} | {e.licence} | {e.difficulty} |")
+    return lines
+
+
 def render_docs(stats: Sequence[SplitStats], *, verified: bool) -> str:
     stamp = datetime.now(UTC).isoformat(timespec="seconds")
     lines = [
@@ -185,6 +242,11 @@ def render_docs(stats: Sequence[SplitStats], *, verified: bool) -> str:
         "checkpoint selection during training, so the model is indirectly fitted",
         "to it. Only the `real` split is genuinely held out.",
         "",
+        "**The `real` split is outside the benchmarks, not unseen code.** It is",
+        "drawn from the CPython standard library and `requests`, which are almost",
+        "certainly in the base model's pre-training data too. It bounds the",
+        "benchmark-contamination problem (FR-CR-04); it does not remove it.",
+        "",
     ]
     return "\n".join(lines)
 
@@ -196,6 +258,7 @@ def main() -> int:
     parser.add_argument("--real", type=Path, default=DEFAULT_REAL)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--docs", type=Path, default=DEFAULT_DOCS)
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -232,6 +295,8 @@ def main() -> int:
 
     stats: list[SplitStats] = []
     executor: SandboxExecutor | None = None
+    verified_splits: list[tuple[str, str, list[TestGenExample]]] = []
+    reports: dict[str, VerificationReport | None] = {}
     try:
         if verify:
             executor = SandboxExecutor()
@@ -246,16 +311,64 @@ def main() -> int:
                 kept = report.passed
                 for example, reason in report.failed:
                     logger.warning("dropped %s: %s", example.id, reason)
-
-            written = write_parquet(args.out_dir / f"{name}.parquet", kept)
-            logger.info("%s: wrote %d example(s)", name, written)
-            stats.append(summarise(name, purpose, kept, skipped=skips[name], report=report))
+            verified_splits.append((name, purpose, kept))
+            reports[name] = report
     finally:
         if executor is not None:
             executor.close()
 
+    deduped, duplicates = deduplicate(verified_splits)
+    for item in duplicates:
+        logger.warning("duplicate %s of %s dropped", item["dropped"], item["duplicate_of"])
+    manifest_splits: dict[str, dict[str, object]] = {}
+    real_examples: list[TestGenExample] = []
+    for name, purpose, kept in deduped:
+        written = write_parquet(args.out_dir / f"{name}.parquet", kept)
+        logger.info("%s: wrote %d example(s)", name, written)
+        stats.append(summarise(name, purpose, kept, skipped=skips[name], report=reports[name]))
+        failed = reports[name]
+        manifest_splits[name] = {
+            "count": len(kept),
+            "ordered_id_digest": split_digest(kept),
+            "schema_rejected": skips[name],
+            "execution_dropped": len(failed.failed) if failed else None,
+        }
+        if name == "real":
+            real_examples = kept
+
+    manifest = {
+        "corpus_version": CORPUS_VERSION,
+        "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "verified_in_sandbox": verify,
+        "splits": manifest_splits,
+        "cross_split_duplicates_dropped": duplicates,
+        "disjoint": True,
+    }
+    args.manifest.parent.mkdir(parents=True, exist_ok=True)
+    args.manifest.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
     args.docs.parent.mkdir(parents=True, exist_ok=True)
-    args.docs.write_text(render_docs(stats, verified=verify), encoding="utf-8")
+    rows = [
+        f"| `{name}` | {info['count']} | `{str(info['ordered_id_digest'])[:16]}...` |"
+        for name, info in manifest_splits.items()
+    ]
+    docs = render_docs(stats, verified=verify)
+    docs += "\n".join(
+        [
+            "",
+            "## Corpus version and split digests (FR-CR-08)",
+            "",
+            f"Corpus version **{CORPUS_VERSION}**. Each digest is SHA-256 over the split's",
+            "ordered task identifiers; the full record is in `docs/corpus_manifest.json`.",
+            f"Cross-split duplicates dropped (FR-CR-03): {len(duplicates)}.",
+            "",
+            "| Split | Count | Ordered-id digest |",
+            "| ----- | ----: | ----------------- |",
+            *rows,
+        ]
+    )
+    docs += "\n".join(render_provenance(real_examples)) + "\n"
+    args.docs.write_text(docs, encoding="utf-8")
 
     print()
     for s in stats:

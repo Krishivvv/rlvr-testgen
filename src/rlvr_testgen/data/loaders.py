@@ -52,6 +52,7 @@ def load_mbpp(*, on_skip: SkipHandler | None = None) -> list[TestGenExample]:
     examples: list[TestGenExample] = []
 
     for split_name, split in load_dataset("google-research-datasets/mbpp", "full").items():
+        revision = f"hf-fingerprint:{getattr(split, '_fingerprint', 'unknown')}"
         for row in split:
             example_id = f"mbpp/{row['task_id']}"
             code = str(row["code"])
@@ -77,6 +78,14 @@ def load_mbpp(*, on_skip: SkipHandler | None = None) -> list[TestGenExample]:
                         reference_tests=_mbpp_tests(function_name, asserts, setup),
                         imports=extract_imports(code),
                         difficulty=split_name,
+                        origin=(
+                            "huggingface:google-research-datasets/mbpp "
+                            f"(config full, split {split_name}, task {row['task_id']})"
+                        ),
+                        licence="CC-BY-4.0",
+                        source_revision=revision,
+                        review_status="published benchmark; not individually reviewed",
+                        tests_origin="supplied with the source (MBPP test_list)",
                     )
                 )
             except SchemaError as exc:
@@ -95,7 +104,9 @@ def load_humaneval(*, on_skip: SkipHandler | None = None) -> list[TestGenExample
     skip = on_skip or _default_on_skip
     examples: list[TestGenExample] = []
 
-    for row in load_dataset("openai/openai_humaneval")["test"]:
+    dataset = load_dataset("openai/openai_humaneval")["test"]
+    revision = f"hf-fingerprint:{getattr(dataset, '_fingerprint', 'unknown')}"
+    for row in dataset:
         example_id = str(row["task_id"]).replace("/", "-").lower()
         entry_point = str(row["entry_point"])
         solution = f"{row['prompt']}{row['canonical_solution']}"
@@ -112,6 +123,11 @@ def load_humaneval(*, on_skip: SkipHandler | None = None) -> list[TestGenExample
                     reference_tests=_humaneval_tests(entry_point, str(row["test"])),
                     imports=extract_imports(str(row["prompt"])),
                     difficulty=None,
+                    origin=f"huggingface:openai/openai_humaneval (split test, {row['task_id']})",
+                    licence="MIT",
+                    source_revision=revision,
+                    review_status="published benchmark; not individually reviewed",
+                    tests_origin="supplied with the source (HumanEval check())",
                 )
             )
         except SchemaError as exc:
@@ -159,6 +175,11 @@ _ARROW_SCHEMA = pa.schema(
         ("reference_tests", pa.string()),
         ("imports", pa.list_(pa.string())),
         ("difficulty", pa.string()),
+        ("origin", pa.string()),
+        ("licence", pa.string()),
+        ("source_revision", pa.string()),
+        ("review_status", pa.string()),
+        ("tests_origin", pa.string()),
     ]
 )
 

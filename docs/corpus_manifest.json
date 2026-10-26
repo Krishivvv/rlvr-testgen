@@ -1,0 +1,64 @@
+{
+  "corpus_version": "1",
+  "built_at": "2026-10-26T18:13:14+00:00",
+  "verified_in_sandbox": true,
+  "splits": {
+    "mbpp": {
+      "count": 962,
+      "ordered_id_digest": "f8b7c785effddf784bb00c922d8626dca65d4b718d545233e11bad5457727132",
+      "schema_rejected": 3,
+      "execution_dropped": 0
+    },
+    "humaneval": {
+      "count": 164,
+      "ordered_id_digest": "5ec320940db5ec13355344901ff87a9ca69eabe966059a68c4aaee38533fa3b5",
+      "schema_rejected": 0,
+      "execution_dropped": 0
+    },
+    "real": {
+      "count": 47,
+      "ordered_id_digest": "0b42873bf817b62c7cad0fa141040fa7e20aceab7cedcff5178c56a53f830d0e",
+      "schema_rejected": 0,
+      "execution_dropped": 0
+    }
+  },
+  "cross_split_duplicates_dropped": [
+    {
+      "dropped": "mbpp/779",
+      "duplicate_of": "mbpp/758"
+    },
+    {
+      "dropped": "mbpp/930",
+      "duplicate_of": "mbpp/719"
+    },
+    {
+      "dropped": "mbpp/154",
+      "duplicate_of": "mbpp/49"
+    },
+    {
+      "dropped": "mbpp/248",
+      "duplicate_of": "mbpp/704"
+    },
+    {
+      "dropped": "mbpp/338",
+      "duplicate_of": "mbpp/30"
+    },
+    {
+      "dropped": "mbpp/388",
+      "duplicate_of": "mbpp/199"
+    },
+    {
+      "dropped": "mbpp/495",
+      "duplicate_of": "mbpp/478"
+    },
+    {
+      "dropped": "mbpp/591",
+      "duplicate_of": "mbpp/625"
+    },
+    {
+      "dropped": "mbpp/595",
+      "duplicate_of": "mbpp/699"
+    }
+  ],
+  "disjoint": true
+}

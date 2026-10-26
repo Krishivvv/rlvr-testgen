@@ -54,6 +54,15 @@ class TestGenExample:
     reference_tests: str | None
     imports: list[str]
     difficulty: str | None = None
+    # Provenance (SRS FR-CR-06): where the record came from, under which
+    # licence, from which revision of the source, and whether a person has
+    # reviewed it. `tests_origin` distinguishes tests supplied with the source
+    # from tests written for this project.
+    origin: str | None = None
+    licence: str | None = None
+    source_revision: str | None = None
+    review_status: str | None = None
+    tests_origin: str | None = None
 
     def __post_init__(self) -> None:
         _validate(self)
@@ -82,6 +91,11 @@ class TestGenExample:
             reference_tests=_optional_str(payload.get("reference_tests")),
             imports=[str(item) for item in payload.get("imports") or []],
             difficulty=_optional_str(payload.get("difficulty")),
+            origin=_optional_str(payload.get("origin")),
+            licence=_optional_str(payload.get("licence")),
+            source_revision=_optional_str(payload.get("source_revision")),
+            review_status=_optional_str(payload.get("review_status")),
+            tests_origin=_optional_str(payload.get("tests_origin")),
         )
 
 
