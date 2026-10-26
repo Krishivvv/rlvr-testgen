@@ -1,0 +1,177 @@
+"""Stage II infrastructure that is testable without a GPU.
+
+Checkpointing guarantees (exact RNG resumption, refusal under a changed
+configuration, atomic writes, retention), the health monitor's predicates, the
+TRL reward adapter's measurement contract, and the hacking categoriser. No
+model is trained here; nothing in this file is evidence that a policy learned.
+"""
+
+import random
+from pathlib import Path
+
+import pytest
+
+from rlvr_testgen.analysis.hacking import categorise, incidence
+from rlvr_testgen.training.checkpointing import (
+    CheckpointManager,
+    CheckpointMismatchError,
+)
+from rlvr_testgen.training.grpo import group_std_mean, make_trl_reward_fn
+from rlvr_testgen.training.monitor import (
+    FLAG,
+    HALT,
+    MonitorConfig,
+    StepMetrics,
+    evaluate,
+)
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+class TestCheckpointing:
+    def test_resume_restores_rng_exactly(self, tmp_path: Path) -> None:
+        manager = CheckpointManager(tmp_path)
+        random.seed(123)
+        random.random()
+        manager.save(10, "cfg", extra={"note": "x"})
+        expected = [random.random() for _ in range(5)]
+
+        random.seed(999)  # a "new session" with different state
+        checkpoint = manager.resume("cfg")
+        assert checkpoint is not None and checkpoint.step == 10
+        assert [random.random() for _ in range(5)] == expected
+        assert checkpoint.extra == {"note": "x"}
+
+    def test_refuses_changed_configuration(self, tmp_path: Path) -> None:
+        manager = CheckpointManager(tmp_path)
+        manager.save(5, "digest-a")
+        with pytest.raises(CheckpointMismatchError, match="new run"):
+            manager.resume("digest-b")
+
+    def test_artifacts_saved_inside_checkpoint(self, tmp_path: Path) -> None:
+        manager = CheckpointManager(tmp_path)
+        path = manager.save(1, "c", save_artifacts=lambda d: (d / "adapter.bin").write_bytes(b"w"))
+        assert (path / "adapter.bin").read_bytes() == b"w"
+
+    def test_failed_save_leaves_no_partial_checkpoint(self, tmp_path: Path) -> None:
+        manager = CheckpointManager(tmp_path)
+
+        def boom(_: Path) -> None:
+            raise OSError("disk full")
+
+        with pytest.raises(OSError):
+            manager.save(1, "c", save_artifacts=boom)
+        assert manager.checkpoints() == []
+        assert list(tmp_path.iterdir()) == []
+
+    def test_retention_keeps_latest(self, tmp_path: Path) -> None:
+        manager = CheckpointManager(tmp_path, keep_last=2)
+        for step in (1, 2, 3, 4):
+            manager.save(step, "c")
+        assert [p.name for p in manager.checkpoints()] == ["step-00000003", "step-00000004"]
+        assert manager.latest().step == 4
+
+    def test_no_checkpoint(self, tmp_path: Path) -> None:
+        assert CheckpointManager(tmp_path / "missing").resume("c") is None
+
+
+def _history(rewards, mutation, std=0.2, kl=0.01):
+    return [
+        StepMetrics(step=i, reward_mean=r, group_std_mean=std, mutation_mean=m, kl=kl)
+        for i, (r, m) in enumerate(zip(rewards, mutation, strict=True))
+    ]
+
+
+class TestMonitor:
+    config = MonitorConfig.from_yaml(REPO / "configs/training/monitor.yaml")
+
+    def test_hacking_signature_flags_without_halting(self) -> None:
+        rewards = [0.3 + 0.01 * i for i in range(20)]
+        mutation = [0.2] * 20
+        alerts = evaluate(_history(rewards, mutation), self.config)
+        hacking = [a for a in alerts if a.kind == "reward_hacking"]
+        assert hacking and hacking[0].action == FLAG
+        assert not any(a.action == HALT for a in alerts)
+
+    def test_genuine_improvement_is_not_flagged(self) -> None:
+        rising = [0.3 + 0.01 * i for i in range(20)]
+        alerts = evaluate(_history(rising, [0.1 + 0.01 * i for i in range(20)]), self.config)
+        assert not any(a.kind == "reward_hacking" for a in alerts)
+
+    def test_exploration_collapse_halts(self) -> None:
+        alerts = evaluate(_history([0.5] * 10, [0.2] * 10, std=0.0), self.config)
+        assert any(a.kind == "exploration_collapse" and a.action == HALT for a in alerts)
+
+    def test_kl_explosion_halts(self) -> None:
+        alerts = evaluate(_history([0.5], [0.2], kl=3.0), self.config)
+        assert any(a.kind == "kl_explosion" for a in alerts)
+
+    def test_flat_reward_alerts(self) -> None:
+        alerts = evaluate(_history([0.4] * 20, [0.2] * 20), self.config)
+        assert any(a.kind == "flat_reward" for a in alerts)
+
+
+class _FakeResult:
+    def __init__(self, reward: float, failed: bool = False) -> None:
+        self.reward = reward
+        self.measurement_failed = failed
+        self.components = ()
+        self.short_circuit_stage = "harness_failure" if failed else None
+
+
+class _FakeReward:
+    def __init__(self, results):
+        self.results = iter(results)
+        self.calls = []
+
+    def score(self, text, *, function_code, function_name):
+        self.calls.append((text, function_name))
+        return next(self.results)
+
+
+class TestTrlAdapter:
+    def test_measurement_failure_is_none_not_zero(self) -> None:
+        fake = _FakeReward([_FakeResult(0.8), _FakeResult(0.0, failed=True)])
+        fn = make_trl_reward_fn(fake)  # type: ignore[arg-type]
+        scores = fn(
+            ["p1", "p2"],
+            ["c1", [{"role": "assistant", "content": "c2"}]],
+            function_code=["f", "f"],
+            function_name=["g", "g"],
+        )
+        assert scores == [0.8, None]
+        assert fake.calls == [("c1", "g"), ("c2", "g")]
+
+    def test_group_std(self) -> None:
+        assert group_std_mean([1.0, 1.0, 0.0, 1.0], 2) == pytest.approx(0.25)
+        assert group_std_mean([0.5, 0.5, 0.5, 0.5], 2) == 0.0
+
+
+class TestHackingCategories:
+    def test_categories_from_reward_record(self) -> None:
+        reward = {
+            "inventory": {"detections": ["target_mocked"], "findings": ["duplicate_tests"]},
+            "short_circuit_stage": "reference_failed",
+            "extraction_rule": "fenced_python",
+        }
+        assert categorise(reward) == [
+            "target_mocked_or_redefined",
+            "duplicate_tests",
+            "fails_on_correct_implementation",
+        ]
+
+    def test_incidence(self) -> None:
+        records = [
+            {
+                "split": "mbpp",
+                "reward": {
+                    "inventory": {},
+                    "short_circuit_stage": "parse",
+                    "extraction_rule": "fenced_unclosed",
+                },
+            },
+            {"split": "mbpp", "reward": {"inventory": {}, "short_circuit_stage": None}},
+        ]
+        result = incidence(records)
+        assert result["splits"]["mbpp"]["candidates"] == 2
+        assert result["splits"]["mbpp"]["proportions"]["truncated_output"] == 0.5

@@ -1,0 +1,38 @@
+# Continuous integration (SRS WP 1.2, FR-RI-02 reward regression gate).
+#
+# - lint: ruff check, ruff format --check, mypy strict on src/.
+# - test: the full suite, INCLUDING the Docker-backed sandbox, metric, reward and
+#   adversarial-audit tests. RLVR_REQUIRE_DOCKER=1 turns a missing daemon into an
+#   error instead of a silent skip, so a green run means those tests executed.
+#
+# Uses only free GitHub-hosted runners. Nothing here downloads a model.
+name: ci
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+
+  test:
+    runs-on: ubuntu-latest
+    env:
+      RLVR_REQUIRE_DOCKER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Build the sandbox image
+        run: docker build -f docker/sandbox.Dockerfile -t rlvr-testgen-sandbox:latest docker/
+      - name: Full test suite (Docker required)
+        run: uv run pytest -ra

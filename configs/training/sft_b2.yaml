@@ -1,0 +1,23 @@
+# B2 - supervised fine-tuning (SRS M11). NOT RUN: requires a free hosted GPU.
+sft:
+  name: b2_sft
+  base_model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+  prompt: configs/prompts/zero_shot.yaml        # same template at train and eval (FR-SW-05)
+  reward: configs/reward/default.yaml           # quality filter (FR-SF-02)
+  min_reward: 0.80                               # keep only reference suites at or above this
+  lora:
+    r: 16
+    lora_alpha: 32
+    lora_dropout: 0.0
+    target_modules: [q_proj, k_proj, v_proj, o_proj]
+  training:
+    learning_rate: 2.0e-4
+    num_train_epochs: 2
+    per_device_train_batch_size: 4
+    gradient_accumulation_steps: 4
+    max_seq_length: 2048
+    seed: 1
+  checkpoint_every_steps: 50
+  smoke:
+    examples: 20
+    max_steps: 10

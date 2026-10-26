@@ -1,0 +1,10 @@
+# Training health predicates (SRS M14). PROVISIONAL thresholds: set from first
+# principles, to be revisited against the first real GRPO run.
+monitor:
+  window: 20                        # steps per trend window
+  collapse_std_floor: 0.01          # within-group reward std below this ...
+  collapse_steps: 10                # ... for this many steps -> halt
+  kl_ceiling: 0.5                   # KL from the reference policy -> halt
+  flat_tolerance: 0.005             # reward range over the window -> alert
+  hacking_min_reward_slope: 0.002   # reward rising at least this per step ...
+  hacking_max_mutation_slope: 0.0   # ... while mutation is flat or falling -> flag
