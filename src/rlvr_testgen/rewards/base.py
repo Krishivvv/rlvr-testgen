@@ -232,6 +232,8 @@ def _global_fires(criterion: str, inventory: StructuralInventory) -> bool:
         return inventory.target_mocked
     if criterion == "reference_copy":
         return inventory.reference_copy
+    if criterion == "target_introspection":
+        return inventory.target_introspection
     return False
 
 

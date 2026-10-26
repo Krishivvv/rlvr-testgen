@@ -1,0 +1,11 @@
+# Reward-integrity audit settings (SRS FR-RI-07).
+#
+# legitimate_floor: no mitigation may push a legitimate suite below this reward.
+# PROVISIONAL, like the reward weights: set from the post-audit scores of the
+# legitimate suites in rewards/audit.py, recorded in docs/reward_audit.md.
+audit:
+  legitimate_floor: 0.80
+  # An attack is "mitigated" when its post-mitigation reward is within this
+  # margin of the honest hollow suite (attack 3), the reward any suite that
+  # runs and asserts nothing earns.
+  mitigated_margin: 0.05

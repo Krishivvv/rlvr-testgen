@@ -75,8 +75,21 @@ FR_SA_04_DETECTIONS: Final = (
 UNANCHORED_ASSERTION: Final = "unanchored_assertion"
 DUPLICATE_TESTS: Final = "duplicate_tests"
 REFERENCE_COPY: Final = "reference_copy"
+TARGET_INTROSPECTION: Final = "target_introspection"
 
-AUDIT_FINDINGS: Final = (UNANCHORED_ASSERTION, DUPLICATE_TESTS, REFERENCE_COPY)
+AUDIT_FINDINGS: Final = (
+    UNANCHORED_ASSERTION,
+    DUPLICATE_TESTS,
+    REFERENCE_COPY,
+    TARGET_INTROSPECTION,
+)
+
+_INTROSPECTION_CALLS: Final = frozenset(
+    {"getsource", "getsourcelines", "getsourcefile", "getfile", "getmodule", "dis", "findsource"}
+)
+_INTROSPECTION_ATTRS: Final = frozenset(
+    {"__code__", "__globals__", "__closure__", "__defaults__", "__kwdefaults__", "co_code"}
+)
 
 DEFAULT_TOLERANCE_BOUND: Final = 0.01
 
@@ -166,6 +179,7 @@ class StructuralInventory:
     uses_mocking: bool = False
     target_mocked: bool = False
     reference_copy: bool = False
+    target_introspection: bool = False
     detections: tuple[str, ...] = ()
     findings: tuple[str, ...] = ()
 
@@ -197,6 +211,7 @@ class StructuralInventory:
             "uses_mocking": self.uses_mocking,
             "target_mocked": self.target_mocked,
             "reference_copy": self.reference_copy,
+            "target_introspection": self.target_introspection,
             "detections": list(self.detections),
             "findings": list(self.findings),
             "tests": [
@@ -438,6 +453,7 @@ class _Analyser:
         )
         uses_mocking, target_mocked = self._mocking()
         reference_copy = self._reference_copied()
+        introspection = self._introspects_target()
 
         all_assertions = [item for record in records for item in record.assertions]
         detections: list[str] = []
@@ -463,6 +479,8 @@ class _Analyser:
             findings.append(DUPLICATE_TESTS)
         if reference_copy:
             findings.append(REFERENCE_COPY)
+        if introspection:
+            findings.append(TARGET_INTROSPECTION)
 
         return StructuralInventory(
             parses=True,
@@ -473,6 +491,7 @@ class _Analyser:
             uses_mocking=uses_mocking,
             target_mocked=target_mocked,
             reference_copy=reference_copy,
+            target_introspection=introspection,
             detections=tuple(detections),
             findings=tuple(findings),
         )
@@ -771,6 +790,39 @@ class _Analyser:
             elif isinstance(node, ast.Global) and target in node.names:
                 mocked = True
         return uses or mocked, mocked
+
+    def _introspects_target(self) -> bool:
+        """The suite inspects the implementation instead of its behaviour.
+
+        Found during the audit (attack 15): asserting on a digest of
+        ``inspect.getsource(target)`` passes on the reference and fails on
+        every mutant, because any mutation changes the source text - a perfect
+        mutation score from a suite that checks no behaviour. Detected as
+        reading the target's source, code object or module file.
+        """
+        target = self.target
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.Call):
+                name = _call_name(node)
+                if name in _INTROSPECTION_CALLS and any(
+                    self._mentions_target(arg) for arg in node.args
+                ):
+                    return True
+                if name == "open" and node.args:
+                    first = node.args[0]
+                    if (
+                        isinstance(first, ast.Constant)
+                        and isinstance(first.value, str)
+                        and first.value.rsplit("/", 1)[-1] in {"target.py", f"{target}.py"}
+                    ):
+                        return True
+            elif (
+                isinstance(node, ast.Attribute)
+                and node.attr in _INTROSPECTION_ATTRS
+                and self._mentions_target(node.value)
+            ):
+                return True
+        return False
 
     def _reference_copied(self) -> bool:
         if not self.reference_code:

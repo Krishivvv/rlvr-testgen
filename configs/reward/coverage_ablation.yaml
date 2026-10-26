@@ -31,6 +31,7 @@ reward:
         - target_mocked
         - reference_copy
         - duplicate_tests
+        - target_introspection
     length:
       coefficient: 0.10
       threshold_tokens: 600

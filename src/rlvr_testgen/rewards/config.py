@@ -33,7 +33,13 @@ COMPONENT_NAMES = (
 
 #: Criteria the triviality penalty can draw on (structural inventory, FR-RI-03).
 GLOBAL_CRITERIA = frozenset(
-    {"no_assertion", "no_target_reference", "target_mocked", "reference_copy"}
+    {
+        "no_assertion",
+        "no_target_reference",
+        "target_mocked",
+        "reference_copy",
+        "target_introspection",
+    }
 )
 PER_TEST_CRITERIA = frozenset(
     {
