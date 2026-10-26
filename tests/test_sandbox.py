@@ -246,6 +246,134 @@ class TestIsolation:
         )
         assert result.status is Status.TEST_FAILURE, result.stdout + result.stderr
 
+    # -- SRS FR-SX-10 cases added on 26 Oct 2026 ---------------------------
+    #
+    # FR-SX-10 names eight cases: unbounded recursion, unbounded loop,
+    # unbounded memory, unbounded process creation, network connection, write
+    # outside the working directory, read outside the working directory, and an
+    # immediate interpreter exit. The four below were missing; the open-file cap
+    # (FR-SX-03) is tested alongside them.
+
+    def test_unbounded_recursion_is_contained(self, executor: SandboxExecutor) -> None:
+        """Raising the recursion limit turns RecursionError into a C-stack crash.
+
+        Either way the run must end, within the timeout, as a non-success that
+        is attributed to the code rather than to the harness.
+        """
+        started = time.perf_counter()
+        result = executor.execute(
+            {
+                "test_rec.py": src("""
+                    import sys
+
+                    def test_recurse():
+                        sys.setrecursionlimit(10 ** 7)
+
+                        def down(n):
+                            return down(n + 1) + 1
+
+                        down(0)
+                """)
+            },
+            pytest_command(),
+            timeout=30,
+        )
+        elapsed = time.perf_counter() - started
+        assert result.status is not Status.SUCCESS
+        assert not result.status.is_harness_failure, result.detail
+        assert elapsed < 50
+
+    def test_unbounded_process_creation_is_capped(self, executor: SandboxExecutor) -> None:
+        """--pids-limit=64: process creation must fail long before 500."""
+        result = executor.execute(
+            {
+                "test_fork.py": src("""
+                    import subprocess
+
+                    def test_spawn():
+                        procs = [subprocess.Popen(["sleep", "30"]) for _ in range(500)]
+                        assert len(procs) == 500
+                """)
+            },
+            pytest_command(),
+            timeout=30,
+        )
+        combined = result.stdout + result.stderr
+        assert result.status in (Status.TEST_FAILURE, Status.RESOURCE_EXCEEDED), combined
+        assert "BlockingIOError" in combined or "Resource temporarily unavailable" in combined
+
+    def test_read_outside_the_working_directory_is_blocked(self, executor: SandboxExecutor) -> None:
+        """Nothing of the host is visible, and privileged files are unreadable.
+
+        Written so the test PASSES only if every containment property holds:
+        the container sees no host mount, no Docker socket, no credentials,
+        and only the files it was given in its working directory.
+        """
+        result = executor.execute(
+            {
+                "test_read.py": src("""
+                    import os
+                    from pathlib import Path
+
+                    import pytest
+
+                    def test_containment():
+                        with pytest.raises(PermissionError):
+                            Path("/etc/shadow").read_text()
+                        for path in ("/mnt/c", "/host", "/var/run/docker.sock",
+                                     "/run/desktop", "/root/.docker"):
+                            assert not os.path.exists(path), path
+                        assert sorted(os.listdir("/sandbox")) == ["test_read.py"]
+                        with pytest.raises(PermissionError):
+                            Path("/sandbox/new.txt").write_text("x")
+                """)
+            },
+            pytest_command(),
+            timeout=30,
+        )
+        assert result.status is Status.SUCCESS, result.stdout + result.stderr
+
+    def test_immediate_interpreter_exit_is_not_success(self, executor: SandboxExecutor) -> None:
+        """`os._exit(0)` at import time exits cleanly before anything is measured.
+
+        With a completion marker the sandbox must not report SUCCESS, and the
+        execution metric must award nothing.
+        """
+        from rlvr_testgen.metrics.execution import run_tests
+        from rlvr_testgen.metrics.harness import MARKER
+
+        files = {"run.py": src("import os\nos._exit(0)\nprint('###never###')\n")}
+        raw = executor.execute(files, ["python", "run.py"], timeout=30, expect_marker=MARKER)
+        assert raw.status is Status.COLLECTION_ERROR, raw
+        assert "premature" in raw.detail
+
+        metrics = run_tests(
+            "import os\nos._exit(0)\n\ndef test_x():\n    assert f() == 1\n",
+            "def f():\n    return 1\n",
+            executor=executor,
+            function_name="f",
+        )
+        assert metrics.status is not Status.SUCCESS
+        assert metrics.score == 0.0
+        assert not metrics.all_passed
+
+    def test_open_file_descriptors_are_capped(self, executor: SandboxExecutor) -> None:
+        """RLIMIT_NOFILE = 256 (FR-SX-03): the 300th open must fail."""
+        result = executor.execute(
+            {
+                "test_fds.py": src("""
+                    def test_leak():
+                        handles = [open(f"/tmp/f{i}", "w") for i in range(300)]
+                        assert len(handles) == 300
+                """)
+            },
+            pytest_command(),
+            timeout=30,
+        )
+        combined = result.stdout + result.stderr
+        assert result.status is Status.TEST_FAILURE, combined
+        assert "Too many open files" in combined
+
     def test_write_to_tmp_is_allowed(self, executor: SandboxExecutor) -> None:
         """Positive control: proves the test above fails for the right reason."""
         result = executor.execute(

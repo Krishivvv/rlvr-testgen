@@ -109,6 +109,24 @@ class ExecutionResult:
             oom_killed=oom_killed,
         )
 
+    def premature_exit(self) -> ExecutionResult:
+        """Reclassify a clean exit that never reported a result.
+
+        The process exited 0 but the runner's completion marker is absent, so
+        nothing was measured. Attributed to the executed code (it terminated
+        the interpreter), never to the harness.
+        """
+        return ExecutionResult(
+            status=Status.COLLECTION_ERROR,
+            exit_code=self.exit_code,
+            stdout=self.stdout,
+            stderr=self.stderr,
+            duration_s=self.duration_s,
+            detail="process exited before reporting a result (premature interpreter exit)",
+            timed_out=self.timed_out,
+            oom_killed=self.oom_killed,
+        )
+
     @classmethod
     def sandbox_error(cls, detail: str, *, duration_s: float = 0.0) -> ExecutionResult:
         return cls(

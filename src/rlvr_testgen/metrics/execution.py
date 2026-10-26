@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from rlvr_testgen.metrics.harness import (
     EXECUTION_RUNNER,
+    MARKER,
     build_files,
     parse_payload,
 )
@@ -92,7 +93,7 @@ def run_tests(
     files = build_files(function_code, test_code, function_name)
     files[RUNNER_FILE] = EXECUTION_RUNNER
 
-    result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout)
+    result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout, expect_marker=MARKER)
     elapsed = time.perf_counter() - started
 
     payload = parse_payload(result.stdout)

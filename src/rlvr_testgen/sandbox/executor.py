@@ -25,7 +25,7 @@ import requests.exceptions as requests_exc
 # correctly refuses to see through.
 from docker.client import DockerClient
 from docker.errors import DockerException, ImageNotFound
-from docker.types import Mount
+from docker.types import Mount, Ulimit
 
 from rlvr_testgen.sandbox.result import ExecutionResult
 
@@ -49,6 +49,9 @@ class SandboxConfig:
     image: str = DEFAULT_IMAGE_TAG
     memory_limit: str = "512m"
     pids_limit: int = 64
+    # Open file descriptors (RLIMIT_NOFILE), SRS FR-SX-03 and Appendix B. A
+    # descriptor leak is otherwise bounded only by the kernel-wide limit.
+    nofile_limit: int = 256
     cpus: float = 1.0
     tmpfs_size: str = "64m"
     workdir: str = "/sandbox"
@@ -147,12 +150,21 @@ class SandboxExecutor:
         source_files: Mapping[str, str],
         command: Sequence[str],
         timeout: int = 30,
+        *,
+        expect_marker: str | None = None,
     ) -> ExecutionResult:
         """Write `source_files` into a fresh container and run `command`.
 
         Returns a structured result for every outcome. The only way this raises
         is a bug in this method itself; malformed input, hostile code, daemon
         failures and timeouts all come back as an ExecutionResult.
+
+        ``expect_marker`` closes the "immediate interpreter exit" hole (SRS
+        FR-SX-10). Generated code can call ``os._exit(0)`` and make the process
+        exit cleanly before anything was measured; exit status 0 alone would
+        then read as SUCCESS. When a runner promises to print a marker on
+        completion, a zero exit without that marker is reclassified as a
+        collection error rather than trusted.
         """
         started = time.perf_counter()
         container: Any | None = None
@@ -176,7 +188,7 @@ class SandboxExecutor:
             stdout, stderr = self._read_logs(container)
             oom_killed = self._oom_killed(container)
 
-            return ExecutionResult.from_container(
+            result = ExecutionResult.from_container(
                 exit_code=exit_code,
                 stdout=stdout,
                 stderr=stderr,
@@ -184,6 +196,9 @@ class SandboxExecutor:
                 timed_out=timed_out,
                 oom_killed=oom_killed,
             )
+            if expect_marker is not None and result.ok and expect_marker not in stdout:
+                return result.premature_exit()
+            return result
         except (DockerException, requests_exc.RequestException, OSError, ValueError) as exc:
             return ExecutionResult.sandbox_error(
                 f"{type(exc).__name__}: {exc}",
@@ -274,6 +289,13 @@ class SandboxExecutor:
             # TIMEOUT - the wrong classification for the wrong reason.
             "memswap_limit": self.config.memory_limit,
             "pids_limit": self.config.pids_limit,
+            "ulimits": [
+                Ulimit(
+                    name="nofile",
+                    soft=self.config.nofile_limit,
+                    hard=self.config.nofile_limit,
+                )
+            ],
             "nano_cpus": int(self.config.cpus * 1_000_000_000),
             "cap_drop": ["ALL"],
             "security_opt": ["no-new-privileges"],

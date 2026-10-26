@@ -131,6 +131,7 @@ def _verify_batch(
         files,
         ["python", "_runner.py", *sorted(name for name in files if name != "_runner.py")],
         timeout=timeout,
+        expect_marker=_RESULT_MARKER,
     )
 
     exit_codes = _parse_results(result.stdout)

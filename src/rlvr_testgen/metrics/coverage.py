@@ -17,6 +17,7 @@ from typing import Any
 
 from rlvr_testgen.metrics.harness import (
     COVERAGE_RUNNER,
+    MARKER,
     build_files,
     parse_payload,
 )
@@ -76,7 +77,7 @@ def measure_coverage(
     files = build_files(function_code, test_code, function_name)
     files[RUNNER_FILE] = COVERAGE_RUNNER
 
-    result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout)
+    result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout, expect_marker=MARKER)
     elapsed = time.perf_counter() - started
 
     payload = parse_payload(result.stdout)

@@ -187,7 +187,9 @@ class MutationEngine:
         files[MUTANTS_FILE] = json.dumps(payload)
         files[RUNNER_FILE] = _build_runner(self.per_mutant_timeout)
 
-        result = executor.execute(files, ["python", RUNNER_FILE], timeout=timeout)
+        result = executor.execute(
+            files, ["python", RUNNER_FILE], timeout=timeout, expect_marker=MARKER
+        )
         elapsed = time.perf_counter() - started
 
         outcomes = parse_payload(result.stdout)
