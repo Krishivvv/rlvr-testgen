@@ -319,7 +319,10 @@ class SandboxExecutor:
             "labels": {LABEL_KEY: "1"},
             # The in-container runner may SIGKILL every other process before it
             # writes its report: inside a private PID namespace that is safe.
-            "environment": {"RLVR_SANDBOX_KILL_SCOPE": "container"},
+            "environment": {
+                "RLVR_SANDBOX_KILL_SCOPE": "container",
+                "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+            },
             # Explicit removal instead: auto_remove races with reading logs and
             # exit status, and fails intermittently under load.
             "auto_remove": False,

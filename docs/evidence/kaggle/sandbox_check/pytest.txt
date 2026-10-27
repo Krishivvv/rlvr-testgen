@@ -1,0 +1,15 @@
+s......s................................................................ [ 33%]
+........................................................................ [ 66%]
+s....................................................................... [ 99%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_eval_batch.py::test_batched_records_summarise_like_the_interactive_path
+  /usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=30) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+SKIPPED [1] tests/test_eval_batch.py:98: running as root: users would really be created
+214 passed, 3 skipped, 1 warning in 854.72s (0:14:14)

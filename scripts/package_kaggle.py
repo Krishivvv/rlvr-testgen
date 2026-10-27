@@ -35,9 +35,17 @@ def _git(*args: str) -> str:
     ).stdout
 
 
-# The sandbox's in-process tools, pinned exactly as in docker/Dockerfile, as
+# The sandbox's in-process tools, pinned exactly as in docker/sandbox.Dockerfile, as
 # pure-Python wheels so a kernel without internet can still install them.
-WHEELS = ("pytest==9.1.1", "coverage==7.13.1", "pluggy", "iniconfig", "pygments", "docker")
+WHEELS = (
+    "pytest==9.1.1",
+    "coverage==7.13.1",
+    "pluggy",
+    "iniconfig",
+    "pygments",
+    "packaging",
+    "docker",
+)
 
 
 def _download_wheels(dest: Path) -> list[Path]:

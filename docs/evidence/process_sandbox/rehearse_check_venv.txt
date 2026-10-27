@@ -1,0 +1,225 @@
+unpacked to /tmp/rlvr-testgen; running kaggle/tasks/sandbox_check.py 
+[04:09:45] $ /usr/local/bin/python -m pip install -q --no-index --find-links /tmp/rlvr-testgen/_wheels pytest==9.1.1 coverage==7.13.1 docker
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+[04:09:48] $ /usr/local/bin/python -m venv /tmp/rlvr-sandbox-venv
+[04:09:54] $ /tmp/rlvr-sandbox-venv/bin/python -m pip install -q --no-index --find-links /tmp/rlvr-testgen/_wheels pytest==9.1.1 coverage==7.13.1
+[04:09:58] code revision: {
+  "git_commit": "ea550c5f4c23506c5a19e3aa1c077ef674b95a16",
+  "git_dirty": true,
+  "packaged_at": "2026-10-27T04:08:41+00:00",
+  "files": 151,
+  "wheels": [
+    "coverage-7.13.1-py3-none-any.whl",
+    "docker-7.2.0-py3-none-any.whl",
+    "iniconfig-2.3.1-py3-none-any.whl",
+    "packaging-26.3-py3-none-any.whl",
+    "pluggy-1.7.0-py3-none-any.whl",
+    "pygments-2.21.0-py3-none-any.whl",
+    "pytest-9.1.1-py3-none-any.whl"
+  ]
+}
+[04:09:58] {
+  "python": "3.11.18 (main, Oct 26 2026, 22:56:34) [GCC 14.2.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}
+[04:09:58] $ /usr/local/bin/python -m pytest -q -rs --junitxml=/kaggle/working/pytest.xml tests/test_sandbox_process.py tests/test_metrics.py tests/test_mutation.py tests/test_reward.py tests/test_reward_adversarial.py tests/test_integration.py tests/test_eval_batch.py tests/test_structure.py tests/test_training.py
+s......s................................................................ [ 32%]
+........................................................................ [ 64%]
+s....................................................................... [ 96%]
+........                                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+SKIPPED [1] tests/test_eval_batch.py:98: running as root: users would really be created
+221 passed, 3 skipped in 137.62s (0:02:17)
+
+[04:12:17] pytest exit status 0
+[04:12:17] $ /usr/local/bin/python scripts/profile_reward.py --tasks 60 --warm 10 --json /kaggle/working/reward_latency_process.json
+cold 25/60
+cold 50/60
+{
+  "generated_at": "2026-10-27T04:15:41+00:00",
+  "config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "config_name": "default",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "tasks": 60,
+  "warm_tasks": 10,
+  "max_mutants": 20,
+  "mutants_per_task": {
+    "n": 60,
+    "mean": 7.833333333333333,
+    "median": 5.0,
+    "p95": 20.0,
+    "max": 20.0
+  },
+  "full_path_rate": 1.0,
+  "derivation_s": {
+    "uncached": {
+      "n": 60,
+      "mean": 0.012323940066441235,
+      "median": 0.0052896474953740835,
+      "p95": 0.03991190099623054,
+      "max": 0.1762931560006109
+    },
+    "cached": {
+      "n": 60,
+      "mean": 0.00018296031666977796,
+      "median": 0.00014661100067314692,
+      "p95": 0.0003935290005756542,
+      "max": 0.0006189459963934496
+    }
+  },
+  "summary": {
+    "cold": {
+      "total_s": {
+        "n": 60,
+        "mean": 2.832902567883381,
+        "median": 1.018908381502115,
+        "p95": 12.000599106002483,
+        "max": 41.755900970005314
+      },
+      "static_s": {
+        "n": 60,
+        "mean": 0.003967423199840899,
+        "median": 0.003208382498996798,
+        "p95": 0.006684626001515426,
+        "max": 0.02037920899601886
+      },
+      "mutant_set_s": {
+        "n": 60,
+        "mean": 0.015312876383904949,
+        "median": 0.0061618994986929465,
+        "p95": 0.051452109997626394,
+        "max": 0.18640887799847405
+      },
+      "container_s": {
+        "n": 60,
+        "mean": 2.812233708316732,
+        "median": 1.0067234500020277,
+        "p95": 11.971814263997658,
+        "max": 41.72161572200275
+      },
+      "reference_run_s": {
+        "n": 60,
+        "mean": 0.29483285788240515,
+        "median": 0.2701231645005464,
+        "p95": 0.4413458700000774,
+        "max": 0.5814845959976083
+      },
+      "mutants_run_s": {
+        "n": 60,
+        "mean": 2.2871132290000484,
+        "median": 0.4813267924982938,
+        "p95": 11.527233821994741,
+        "max": 41.174150382001244
+      }
+    },
+    "warm": {
+      "total_s": {
+        "n": 10,
+        "mean": 3.1269755140994677,
+        "median": 1.4326754245012125,
+        "p95": 12.881625889000134,
+        "max": 12.881625889000134
+      },
+      "static_s": {
+        "n": 10,
+        "mean": 0.004612554900086252,
+        "median": 0.004541214999335352,
+        "p95": 0.00688150600035442,
+        "max": 0.00688150600035442
+      },
+      "mutant_set_s": {
+        "n": 10,
+        "mean": 0.00043890560045838355,
+        "median": 0.0003810225025517866,
+        "p95": 0.0009802720014704391,
+        "max": 0.0009802720014704391
+      },
+      "container_s": {
+        "n": 10,
+        "mean": 3.1197228821001772,
+        "median": 1.4243755069983308,
+        "p95": 12.874306423000235,
+        "max": 12.874306423000235
+      },
+      "reference_run_s": {
+        "n": 10,
+        "mean": 0.406814724898868,
+        "median": 0.3771513550018426,
+        "p95": 0.6524762839981122,
+        "max": 0.6524762839981122
+      },
+      "mutants_run_s": {
+        "n": 10,
+        "mean": 2.389864743900398,
+        "median": 0.5403289724999922,
+        "p95": 12.343670427995676,
+        "max": 12.343670427995676
+      }
+    }
+  },
+  "projection_10000_sequential_hours": {
+    "method": "measured value x 10,000 / 3600, one sequential worker, full path every time",
+    "at_median": 2.830301059728097,
+    "at_mean": 7.869173799676059,
+    "at_p95": 33.33499751667356
+  }
+}
+== outputs ==
+total 84
+drwxr-xr-x 2 root root  4096 Oct 27 04:15 .
+drwxr-xr-x 4 root root  4096 Oct 27 04:09 ..
+-rw-r--r-- 1 root root   587 Oct 27 04:09 environment.json
+-rw-r--r-- 1 root root   726 Oct 27 04:12 pytest.txt
+-rw-r--r-- 1 root root 33624 Oct 27 04:12 pytest.xml
+-rw-r--r-- 1 root root 30393 Oct 27 04:15 reward_latency_process.json
+{
+  "python": "3.11.18 (main, Oct 26 2026, 22:56:34) [GCC 14.2.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}

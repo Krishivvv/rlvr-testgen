@@ -65,7 +65,11 @@ class ProcessSandboxConfig:
     output_limit_bytes: int = 1 << 20
     run_as_user: str = "nobody"
     isolate_network: bool = True
-    python: str = field(default_factory=lambda: sys.executable)
+    # A clean interpreter (e.g. a venv holding only pytest + coverage, like the
+    # Docker image) keeps the host's packages - and their pytest plugins - out.
+    python: str = field(
+        default_factory=lambda: os.environ.get("RLVR_SANDBOX_PYTHON", sys.executable)
+    )
     kill_grace_seconds: int = 2
 
 
@@ -132,6 +136,7 @@ class ProcessExecutor:
                 + ("; writes outside scratch blocked" if self.drops_privileges else "")
             ),
             "kill_scope": "uid" if self.drops_privileges else "process group",
+            "python": self.config.python,
         }
 
     # -- compatibility with the Docker backend's lifecycle ----------------------
@@ -248,6 +253,9 @@ class ProcessExecutor:
             "PYTHONUNBUFFERED": "1",
             "PYTHONNOUSERSITE": "1",
             "RLVR_SANDBOX_KILL_SCOPE": "uid" if self.drops_privileges else "group",
+            # Only pytest's built-ins, as in the Docker image: a host with many
+            # pytest plugins installed would otherwise load them in every run.
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
             "LANG": "C.UTF-8",
         }
 

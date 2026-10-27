@@ -1,0 +1,281 @@
+unpacked to /tmp/rlvr-testgen; running kaggle/tasks/sandbox_check.py 
+[03:33:26] $ /usr/bin/python3 -m pip install -q --no-index --find-links /tmp/rlvr-testgen/_wheels pytest==9.1.1 coverage==7.13.1 docker
+[03:33:49] code revision: {
+  "git_commit": "a403ad6a6946bc785b566bd96b47b5a9278e31d3",
+  "git_dirty": false,
+  "packaged_at": "2026-10-27T03:30:22+00:00",
+  "files": 147,
+  "wheels": [
+    "coverage-7.13.1-py3-none-any.whl",
+    "docker-7.2.0-py3-none-any.whl",
+    "iniconfig-2.3.1-py3-none-any.whl",
+    "pluggy-1.7.0-py3-none-any.whl",
+    "pygments-2.21.0-py3-none-any.whl",
+    "pytest-9.1.1-py3-none-any.whl"
+  ]
+}
+[03:33:49] {
+  "python": "3.13.15 (main, Aug  6 2026, 11:06:22) [GCC 13.3.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}
+[03:33:49] $ /usr/bin/python3 -m pytest -q -rs --junitxml=/kaggle/working/pytest.xml tests/test_sandbox_process.py tests/test_metrics.py tests/test_mutation.py tests/test_reward.py tests/test_reward_adversarial.py tests/test_integration.py tests/test_eval_batch.py tests/test_structure.py tests/test_training.py
+s......s................................................................ [ 33%]
+........................................................................ [ 66%]
+s....................................................................... [ 99%]
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_eval_batch.py::test_batched_records_summarise_like_the_interactive_path
+  /usr/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=30) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+SKIPPED [1] tests/test_eval_batch.py:98: running as root: users would really be created
+214 passed, 3 skipped, 1 warning in 854.72s (0:14:14)
+
+[03:48:07] pytest exit status 0
+[03:48:07] $ /usr/bin/python3 scripts/profile_reward.py --tasks 60 --warm 10 --json /kaggle/working/reward_latency_process.json
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:2: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:15: SyntaxWarning: invalid escape sequence '\s'
+<unknown>:15: SyntaxWarning: invalid escape sequence '\s'
+<unknown>:15: SyntaxWarning: invalid escape sequence '\s'
+<unknown>:15: SyntaxWarning: invalid escape sequence '\s'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\d'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\W'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:4: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\w'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\.'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+cold 25/60
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+<unknown>:3: SyntaxWarning: invalid escape sequence '\B'
+cold 50/60
+{
+  "generated_at": "2026-10-27T04:04:19+00:00",
+  "config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "config_name": "default",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid"
+  },
+  "tasks": 60,
+  "warm_tasks": 10,
+  "max_mutants": 20,
+  "mutants_per_task": {
+    "n": 60,
+    "mean": 7.833333333333333,
+    "median": 5.0,
+    "p95": 20.0,
+    "max": 20.0
+  },
+  "full_path_rate": 1.0,
+  "derivation_s": {
+    "uncached": {
+      "n": 60,
+      "mean": 0.024806332633325687,
+      "median": 0.01038692450003964,
+      "p95": 0.08173993600007634,
+      "max": 0.35934427300003335
+    },
+    "cached": {
+      "n": 60,
+      "mean": 0.00020680246667552636,
+      "median": 0.00019407449997288495,
+      "p95": 0.00045439800010171894,
+      "max": 0.000738636000050974
+    }
+  },
+  "summary": {
+    "cold": {
+      "total_s": {
+        "n": 60,
+        "mean": 13.86063997878335,
+        "median": 9.225292363999984,
+        "p95": 35.07703195699992,
+        "max": 57.82853601299985
+      },
+      "static_s": {
+        "n": 60,
+        "mean": 0.004008353366668871,
+        "median": 0.0036389849999522994,
+        "p95": 0.006113572999993266,
+        "max": 0.008265679000032833
+      },
+      "mutant_set_s": {
+        "n": 60,
+        "mean": 0.026011893300005796,
+        "median": 0.011487028500141605,
+        "p95": 0.08466443099996468,
+        "max": 0.35867014399991604
+      },
+      "container_s": {
+        "n": 60,
+        "mean": 13.82945422068334,
+        "median": 9.21201506400007,
+        "p95": 35.000603443000045,
+        "max": 57.78512651200003
+      },
+      "reference_run_s": {
+        "n": 60,
+        "mean": 2.881038106033327,
+        "median": 2.8762164914999175,
+        "p95": 2.91802611900016,
+        "max": 2.9720569010000872
+      },
+      "mutants_run_s": {
+        "n": 60,
+        "mean": 10.706786078016655,
+        "median": 6.090170035500023,
+        "p95": 31.83612084299989,
+        "max": 54.661691109
+      }
+    },
+    "warm": {
+      "total_s": {
+        "n": 10,
+        "mean": 13.245479232700063,
+        "median": 8.564625520500158,
+        "p95": 35.10883979499977,
+        "max": 35.10883979499977
+      },
+      "static_s": {
+        "n": 10,
+        "mean": 0.0034031735000098705,
+        "median": 0.0031424315000094794,
+        "p95": 0.005155915000159439,
+        "max": 0.005155915000159439
+      },
+      "mutant_set_s": {
+        "n": 10,
+        "mean": 0.00024104330000227492,
+        "median": 0.0002221660001850978,
+        "p95": 0.0005351959998733946,
+        "max": 0.0005351959998733946
+      },
+      "container_s": {
+        "n": 10,
+        "mean": 13.240733420699963,
+        "median": 8.560076918500044,
+        "p95": 35.10387059300001,
+        "max": 35.10387059300001
+      },
+      "reference_run_s": {
+        "n": 10,
+        "mean": 2.872353731399971,
+        "median": 2.8706239594998806,
+        "p95": 2.9019394370002374,
+        "max": 2.9019394370002374
+      },
+      "mutants_run_s": {
+        "n": 10,
+        "mean": 10.125353123800005,
+        "median": 5.446598748000042,
+        "p95": 31.98653100699994,
+        "max": 31.98653100699994
+      }
+    }
+  },
+  "projection_10000_sequential_hours": {
+    "method": "measured value x 10,000 / 3600, one sequential worker, full path every time",
+    "at_median": 25.625812122222175,
+    "at_mean": 38.50177771884264,
+    "at_p95": 97.43619988055532
+  }
+}
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __script__.ipynb to html
+[NbConvertApp] Writing 279006 bytes to __results__.html

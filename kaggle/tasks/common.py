@@ -63,6 +63,9 @@ def setup(extra_packages: Sequence[str] = ()) -> dict[str, str]:
         "PYTHONPATH": str(REPO / "src") + os.pathsep + os.environ.get("PYTHONPATH", ""),
         "RLVR_SANDBOX_BACKEND": "process",
     }
+    sandbox_python = sandbox_venv(wheels)
+    if sandbox_python:
+        env["RLVR_SANDBOX_PYTHON"] = sandbox_python
     os.environ.update(env)
     sys.path.insert(0, str(REPO / "src"))
     OUT.mkdir(parents=True, exist_ok=True)
@@ -70,6 +73,25 @@ def setup(extra_packages: Sequence[str] = ()) -> dict[str, str]:
     if revision.is_file():
         log("code revision: " + revision.read_text(encoding="utf-8"))
     return env
+
+
+def sandbox_venv(wheels: Path) -> str | None:
+    """A clean venv holding only pytest + coverage, like the Docker image.
+
+    The host interpreter carries hundreds of packages (and pytest plugins);
+    sandboxed runs should see none of them. Returns its python, or None (the
+    sandbox then falls back to the host interpreter, which the report records).
+    """
+    venv = Path("/tmp/rlvr-sandbox-venv")
+    python = venv / "bin" / "python"
+    if not python.exists():
+        if sh([sys.executable, "-m", "venv", str(venv)], check=False) != 0:
+            return None
+        source = ["--no-index", "--find-links", str(wheels)] if wheels.is_dir() else []
+        pins = ["pytest==9.1.1", "coverage==7.13.1"]
+        if sh([str(python), "-m", "pip", "install", "-q", *source, *pins], check=False) != 0:
+            return None
+    return str(python)
 
 
 def save_environment(name: str = "environment.json") -> dict[str, object]:
