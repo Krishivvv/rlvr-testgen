@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -85,11 +86,15 @@ def sandbox_venv(wheels: Path) -> str | None:
     venv = Path("/tmp/rlvr-sandbox-venv")
     python = venv / "bin" / "python"
     if not python.exists():
-        if sh([sys.executable, "-m", "venv", str(venv)], check=False) != 0:
+        # Kaggle's system python has no ensurepip, so the venv is created
+        # without pip and the host's pip installs into it (pip --python).
+        if sh([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=False) != 0:
             return None
         source = ["--no-index", "--find-links", str(wheels)] if wheels.is_dir() else []
         pins = ["pytest==9.1.1", "coverage==7.13.1"]
-        if sh([str(python), "-m", "pip", "install", "-q", *source, *pins], check=False) != 0:
+        pip = [sys.executable, "-m", "pip", "--python", str(python), "install", "-q"]
+        if sh([*pip, *source, *pins], check=False) != 0:
+            shutil.rmtree(venv, ignore_errors=True)
             return None
     return str(python)
 
