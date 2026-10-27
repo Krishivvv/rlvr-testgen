@@ -1,0 +1,20 @@
+{
+  "python": "3.13.15 (main, Aug  6 2026, 11:06:22) [GCC 13.3.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}

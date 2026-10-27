@@ -1,0 +1,9 @@
+s......s................................................................ [ 30%]
+........................................................................ [ 61%]
+s....................................................................... [ 92%]
+.................                                                        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+SKIPPED [1] tests/test_eval_batch.py:98: running as root: users would really be created
+230 passed, 3 skipped in 107.61s (0:01:47)

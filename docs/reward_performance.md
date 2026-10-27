@@ -67,9 +67,23 @@ Against the project's decision gates:
 - **Optimistic:** real training completions are often malformed early on and short-circuit in milliseconds.
 - **Pessimistic:** model-written suites may be longer than reference suites.
 
-## Optimisations, in expected order of impact (not yet implemented)
+## Optimisations, in expected order of impact (status updated 27 Oct 2026)
 
-1. **Parallel reward workers.** Rewards are independent and each uses one CPU. With four cores, about 3–4× higher throughput is expected but not measured.
+1. **Parallel reward workers.** Implemented (`eval/batch.ScoringPool`): spawned processes with one sandbox user each, used by evaluation scoring and by GRPO (`reward_workers: 4`). It is tested to give exactly the sequential results; the throughput gain on a training host has not been measured.
 2. **Overlap scoring with GPU generation** (FR-GR-10). On a training host the CPU otherwise idles while the GPU samples.
 3. **Lower the per-mutant timeout.** It is set at 5 s, while a reference run takes about 0.6 s. A cap of 2× to 3× the reference time would cut the tail; FR-MS-05 already relates the cap to the reference time.
-4. **Run the verifier on native Linux.** Docker Desktop on WSL2 adds lifecycle cost, so a Kaggle or Colab host should be re-measured rather than assumed.
+4. **Run the verifier on native Linux.** Done on Kaggle; see below.
+
+## Re-measurement on Kaggle (27 Oct 2026): process sandbox
+
+Free Kaggle CPU kernel, 4 cores. Same profiler: 60 MBPP tasks, full path, cold cache, one sequential worker. Evidence is in `evidence/kaggle/`.
+
+| Host and sandbox | Median | Mean | p95 | 10,000 rewards at the mean, one worker |
+| ---------------- | -----: | ---: | --: | -------------------------------------: |
+| Laptop, Docker (above) | 3.87 s | 5.65 s | 15.7 s | 15.7 h |
+| Kaggle, process sandbox, host interpreter (`sandbox_check/`) | 9.23 s | 13.86 s | 35.1 s | 38.5 h |
+| Kaggle, process sandbox, **clean venv** (`sandbox_check_venv/`) | **0.92 s** | 2.71 s | 12.0 s | **7.5 h** |
+
+The host-interpreter run was slow because every sandboxed pytest run loaded Kaggle's very large Python environment and its pytest plugins. The fix (`30c3b60`, `7d64c87`) runs the sandbox in a venv holding only pytest + coverage, as the Docker image does, with plugin autoload off.
+
+**The NFR-PF-01 target, a 2 s median, is met on Kaggle with the process sandbox.** This is degraded isolation (ADR-007): a different isolation model, not the same sandbox made faster. The tail is still mutant timeouts, so optimisation 3 remains open.
