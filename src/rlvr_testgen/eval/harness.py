@@ -55,7 +55,11 @@ class EvalConfig:
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> EvalConfig:
-        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["eval"]
+        return cls.from_dict(yaml.safe_load(Path(path).read_text(encoding="utf-8"))["eval"])
+
+    @classmethod
+    def from_dict(cls, raw: Mapping[str, Any]) -> EvalConfig:
+        """The ``eval:`` mapping of a config file, or ``to_dict()`` output."""
         decoding = raw["decoding"]
         return cls(
             name=str(raw["name"]),

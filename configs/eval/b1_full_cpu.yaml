@@ -1,0 +1,31 @@
+# B1 FULL-SPLIT evaluation (FR-BL-01) on free Kaggle CPU kernels, sharded.
+#
+# The GPU route (b1_full.yaml) needs a phone-verified Kaggle account. This route
+# needs no GPU and no internet: llama.cpp with the SAME q4_k_m GGUF as the
+# b1_pilot run, sharded across several 4-core CPU kernels
+# (kaggle/tasks/baselines_cpu.py), then merged by scripts/merge_shards.py.
+# Prompt, reward, decoding, seeds and selection are identical to b1_full.yaml and
+# b1_pilot.yaml; the per-sample seeds equal the pilot's, so the pilot's tasks
+# get the same seeds here. Splits are held-out first.
+eval:
+  name: b1_few_shot_full_cpu
+  baseline: B1
+  prompt: configs/prompts/few_shot.yaml
+  reward: configs/reward/default.yaml
+  splits: [real, humaneval, mbpp]
+  tasks_per_split: null
+  selection_seed: 20261026
+  samples_per_task: 5
+  # pass@k success criterion (SRS Appendix D): mutation score >= threshold.
+  pass_threshold: 0.5
+  decoding:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1234
+  generator:
+    backend: llama.cpp-server
+    base_url: http://127.0.0.1:8089
+    model_path: ../_models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+    model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (q4_k_m)
+    parallel: 4

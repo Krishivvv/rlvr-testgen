@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--smoke", action="store_true", help="1 task per split, 2 samples")
     parser.add_argument("--batch-size", type=int, default=16, help="prompts per GPU batch")
     parser.add_argument("--workers", type=int, default=2, help="parallel scoring workers")
+    parser.add_argument("--shard", help="K/N: this host's share of the tasks (merge_shards.py)")
     args = parser.parse_args(argv)
     phases = ("generate", "score") if args.phase == "all" else (args.phase,)
     summary = run_batch(
@@ -37,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
         smoke=args.smoke,
         batch_size=args.batch_size,
         workers=args.workers,
+        shard=tuple(int(x) for x in args.shard.split("/")) if args.shard else None,  # type: ignore[arg-type]
     )
     if summary is not None:
         print(json.dumps({k: v for k, v in summary.items() if k != "generator"}, indent=2))

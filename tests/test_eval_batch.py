@@ -155,3 +155,109 @@ def test_batched_records_summarise_like_the_interactive_path(tmp_path: Path) -> 
     # everything the reward measured must agree exactly.
     for key in ("tasks", "candidates", "measurement_failed", "metrics"):
         assert got[key] == want[key], key
+
+
+def _shard_dir(
+    root: Path, name: str, part: list[int] | None, tasks: list[str], **over: Any
+) -> Path:
+    directory = root / name
+    directory.mkdir()
+    manifest = {
+        "run_id": name,
+        "eval_config": config().to_dict(),
+        "eval_config_digest": config().digest,
+        "reward_config_digest": "r",
+        "prompt_digest": "p",
+        "generator": {"model_sha256": "m"},
+        "shard": part,
+        "sandbox": {"backend": "process", "degraded": True},
+        **over,
+    }
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    with (directory / "records.jsonl").open("w") as sink:
+        for task in tasks:
+            for sample in range(2):
+                generation = Generation("x", 10, 5, 0.0, "stop", sample).to_dict()
+                record = {"split": "mbpp", "task_id": task, "sample": sample, "run_id": name}
+                record |= {"generation": generation, "reward": {"reward": 0.5}}
+                sink.write(json.dumps(record) + "\n")
+    return directory
+
+
+def _merge_script() -> Any:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("merge_shards", REPO / "scripts/merge_shards.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestShards:
+    def test_shards_partition_the_plan(self) -> None:
+        plan = planned(7)
+        parts = [plan[k::3] for k in range(3)]
+        assert sorted(t.id for part in parts for _, t in part) == sorted(t.id for _, t in plan)
+
+    def test_merge_recombines_and_keeps_every_shard_manifest(self, tmp_path: Path) -> None:
+        merge = _merge_script().merge
+
+        a = _shard_dir(tmp_path, "a", [0, 2], ["mbpp/1", "mbpp/3"])
+        b = _shard_dir(tmp_path, "b", [1, 2], ["mbpp/2"])
+        summary = merge(tmp_path / "merged", [a, b])
+        assert summary["splits"]["mbpp"]["tasks"] == 3
+        assert summary["splits"]["mbpp"]["candidates"] == 6
+        manifest = json.loads((tmp_path / "merged" / "manifest.json").read_text())
+        assert manifest["complete"] is True
+        assert [m["manifest"]["sandbox"]["backend"] for m in manifest["merged_from"]] == [
+            "process",
+            "process",
+        ]
+        # The shard directories are untouched.
+        assert {r["run_id"] for r in lines(a / "records.jsonl")} == {"a"}
+
+    @pytest.mark.parametrize(
+        ("over", "match"),
+        [
+            ({"prompt_digest": "other"}, "prompt_digest"),
+            ({"generator": {"model_sha256": "other"}}, "model files"),
+            ({"shard": [0, 2]}, "distinct parts"),
+        ],
+    )
+    def test_merge_refuses_mismatched_shards(
+        self, tmp_path: Path, over: dict[str, Any], match: str
+    ) -> None:
+        merge = _merge_script().merge
+
+        a = _shard_dir(tmp_path, "a", [0, 2], ["mbpp/1"])
+        b = _shard_dir(tmp_path, "b", [1, 2], ["mbpp/2"], **over)
+        with pytest.raises(ValueError, match=match):
+            merge(tmp_path / "merged", [a, b])
+
+    def test_merge_refuses_overlapping_tasks(self, tmp_path: Path) -> None:
+        merge = _merge_script().merge
+
+        a = _shard_dir(tmp_path, "a", [0, 2], ["mbpp/1"])
+        b = _shard_dir(tmp_path, "b", [1, 2], ["mbpp/1"])
+        with pytest.raises(ValueError, match="two shards"):
+            merge(tmp_path / "merged", [a, b])
+
+
+def test_llama_batch_uses_the_interactive_seeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    from rlvr_testgen.models.generator import DecodingConfig, LlamaCppServerGenerator
+
+    generator = LlamaCppServerGenerator(parallel=3)
+    monkeypatch.setattr(
+        generator,
+        "_one",
+        lambda messages, decoding, seed: Generation(
+            messages[0]["content"], 1, 1, 0.0, "stop", seed
+        ),
+    )
+    decoding = DecodingConfig(temperature=0.8, top_p=0.95, max_new_tokens=8, seed=100)
+    out = generator.generate_batch(
+        [[{"role": "user", "content": "a"}], [{"role": "user", "content": "b"}]], 2, decoding, 7
+    )
+    assert [[s["text"] for s in row] for row in out] == [["a", "a"], ["b", "b"]]
+    assert [[s["sample_seed"] for s in row] for row in out] == [[100, 101], [100, 101]]

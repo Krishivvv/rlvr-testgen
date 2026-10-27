@@ -7,6 +7,7 @@ no file-layout or backend knowledge and can be tested with in-memory data.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,7 +42,9 @@ def build_generator(spec: dict[str, Any]) -> Generator:
         if model_path and not Path(model_path).is_absolute():
             model_path = str((REPO_ROOT / model_path).resolve())
         return LlamaCppServerGenerator(
-            spec.get("base_url", "http://127.0.0.1:8089"), model_path=model_path
+            os.environ.get("RLVR_LLAMA_URL", spec.get("base_url", "http://127.0.0.1:8089")),
+            model_path=os.environ.get("RLVR_LLAMA_MODEL", model_path),
+            parallel=int(os.environ.get("RLVR_LLAMA_PARALLEL", spec.get("parallel", 1))),
         )
     if backend == "transformers":
         from rlvr_testgen.models.generator import TransformersGenerator
@@ -98,9 +101,14 @@ def run_batch(
     smoke: bool = False,
     batch_size: int = 16,
     workers: int = 2,
+    shard: tuple[int, int] | None = None,
     log: Callable[[str], None] = print,
 ) -> dict[str, Any] | None:
-    """The batched GPU path (:mod:`rlvr_testgen.eval.batch`). Resumable per phase."""
+    """The batched path (:mod:`rlvr_testgen.eval.batch`). Resumable per phase.
+
+    ``shard=(k, n)`` keeps every n-th planned task starting at k, so n hosts
+    can split one evaluation; ``scripts/merge_shards.py`` recombines them.
+    """
     from rlvr_testgen.eval import batch
     from rlvr_testgen.eval.harness import _load_records, build_manifest, summarise
 
@@ -113,6 +121,12 @@ def run_batch(
     training = {e.id: e for e in splits.get(TRAINING_SPLIT, [])}
     exemplars = prompt.resolve_exemplars(training) if prompt.exemplar_ids else []
     planned = batch.plan_tasks(config, splits, frozenset(e.id for e in exemplars))
+    if shard is not None:
+        index, count = shard
+        if not 0 <= index < count:
+            msg = f"shard {index} of {count} does not exist"
+            raise ValueError(msg)
+        planned = planned[index::count]
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = run_dir / "manifest.json"
@@ -140,6 +154,7 @@ def run_batch(
                     [e.id for e in exemplars],
                     {**generator.describe(), "path": "eval.batch"},
                 )
+            manifest["shard"] = list(shard) if shard is not None else None
             manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         generate_batch = getattr(generator, "generate_batch", None)
         if generate_batch is None:

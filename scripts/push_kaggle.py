@@ -20,25 +20,39 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 OWNER = "krishivvv"
 DATASET = f"{OWNER}/rlvr-testgen-code"
+LLAMA_DATASET = f"{OWNER}/rlvr-llamacpp-cpu"  # GGUF + llama.cpp Linux CPU build
 
 KERNELS: dict[str, dict[str, object]] = {
     "sandbox-check": {"task": "sandbox_check", "args": [], "gpu": False},
     "baselines-smoke": {"task": "baselines", "args": ["--smoke"], "gpu": True},
     "baselines-full": {"task": "baselines", "args": [], "gpu": True},
     "grpo-smoke": {"task": "grpo_smoke", "args": [], "gpu": True},
+    # Needs --task-args CONFIG K/N [--smoke] and a distinct --slug per shard.
+    "baselines-cpu": {
+        "task": "baselines_cpu",
+        "args": [],
+        "gpu": False,
+        "datasets": [LLAMA_DATASET],
+    },
 }
 
 
-def build(name: str, out: Path, kernel_sources: list[str]) -> Path:
+def build(
+    name: str,
+    out: Path,
+    kernel_sources: list[str],
+    *,
+    task_args: list[str] | None = None,
+    slug: str | None = None,
+) -> Path:
     spec = KERNELS[name]
-    slug = f"rlvr-{name}"
+    slug = slug or f"rlvr-{name}"
+    args = [*spec["args"], *(task_args or [])]  # type: ignore[misc]
     directory = out / slug
     directory.mkdir(parents=True, exist_ok=True)
     launcher = (REPO / "kaggle" / "launch.py").read_text(encoding="utf-8")
     launcher = launcher.replace('TASK = "__TASK__"', f"TASK = {spec['task']!r}")
-    launcher = launcher.replace(
-        "ARGS: list[str] = []  # __ARGS__", f"ARGS: list[str] = {spec['args']!r}"
-    )
+    launcher = launcher.replace("ARGS: list[str] = []  # __ARGS__", f"ARGS: list[str] = {args!r}")
     (directory / "launch.py").write_text(launcher, encoding="utf-8")
     metadata: dict[str, object] = {
         "id": f"{OWNER}/{slug}",
@@ -50,7 +64,7 @@ def build(name: str, out: Path, kernel_sources: list[str]) -> Path:
         "enable_gpu": bool(spec["gpu"]),
         "enable_tpu": False,
         "enable_internet": True,
-        "dataset_sources": [DATASET],
+        "dataset_sources": [DATASET, *spec.get("datasets", [])],  # type: ignore[misc]
         "kernel_sources": kernel_sources,
         "competition_sources": [],
         "model_sources": [],
@@ -70,9 +84,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resume-from", nargs="*", default=[], help="kernel(s) whose output to attach"
     )
+    parser.add_argument("--task-args", nargs="*", default=[], help="extra task arguments")
+    parser.add_argument("--slug", help="kernel slug (default rlvr-<kernel>)")
     parser.add_argument("--push", action="store_true")
     args = parser.parse_args(argv)
-    directory = build(args.kernel, args.out, args.resume_from)
+    directory = build(
+        args.kernel, args.out, args.resume_from, task_args=args.task_args, slug=args.slug
+    )
     print(directory)
     if args.push:
         return subprocess.call(["kaggle", "kernels", "push", "-p", str(directory)])

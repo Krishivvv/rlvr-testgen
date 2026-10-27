@@ -125,9 +125,11 @@ class LlamaCppServerGenerator(Generator):
         model_path: str | None = None,
         timeout_s: float = 900.0,
         retries: int = 2,
+        parallel: int = 1,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model_path = model_path
+        self.parallel = parallel
         self.timeout_s = timeout_s
         self.retries = retries
 
@@ -174,38 +176,55 @@ class LlamaCppServerGenerator(Generator):
             info["model_sha256"] = _file_sha256(self.model_path)
         return info
 
+    def _one(self, messages: Sequence[Message], decoding: DecodingConfig, seed: int) -> Generation:
+        started = time.perf_counter()
+        data = self._post(
+            "/v1/chat/completions",
+            {
+                "messages": [dict(m) for m in messages],
+                "temperature": decoding.temperature,
+                "top_p": decoding.top_p,
+                "max_tokens": decoding.max_new_tokens,
+                "seed": seed,
+                "stop": list(decoding.stop) or None,
+                "cache_prompt": False,
+            },
+        )
+        choice = (data.get("choices") or [{}])[0]
+        usage = data.get("usage") or {}
+        return Generation(
+            text=str((choice.get("message") or {}).get("content") or ""),
+            prompt_tokens=int(usage.get("prompt_tokens", 0)),
+            completion_tokens=int(usage.get("completion_tokens", 0)),
+            seconds=time.perf_counter() - started,
+            finish_reason=str(choice.get("finish_reason") or ""),
+            sample_seed=seed,
+        )
+
     def generate(
         self, messages: Sequence[Message], n: int, decoding: DecodingConfig
     ) -> list[Generation]:
-        outputs: list[Generation] = []
-        for i in range(n):
-            seed = decoding.seed + i
-            started = time.perf_counter()
-            data = self._post(
-                "/v1/chat/completions",
-                {
-                    "messages": [dict(m) for m in messages],
-                    "temperature": decoding.temperature,
-                    "top_p": decoding.top_p,
-                    "max_tokens": decoding.max_new_tokens,
-                    "seed": seed,
-                    "stop": list(decoding.stop) or None,
-                    "cache_prompt": False,
-                },
-            )
-            choice = (data.get("choices") or [{}])[0]
-            usage = data.get("usage") or {}
-            outputs.append(
-                Generation(
-                    text=str((choice.get("message") or {}).get("content") or ""),
-                    prompt_tokens=int(usage.get("prompt_tokens", 0)),
-                    completion_tokens=int(usage.get("completion_tokens", 0)),
-                    seconds=time.perf_counter() - started,
-                    finish_reason=str(choice.get("finish_reason") or ""),
-                    sample_seed=seed,
-                )
-            )
-        return outputs
+        return [self._one(messages, decoding, decoding.seed + i) for i in range(n)]
+
+    def generate_batch(
+        self, prompts: Sequence[Sequence[Message]], n: int, decoding: DecodingConfig, seed: int
+    ) -> list[list[dict[str, Any]]]:
+        """eval.batch phase 1: every (prompt, sample) request in flight at once,
+        up to the server's ``--parallel`` slots.
+
+        Sample ``i`` uses seed ``decoding.seed + i`` - the interactive path's
+        seeding - not the batch seed, so a task gets the same seeds whichever
+        path generates it. (Batched decoding can still differ numerically.)
+        """
+        del seed
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=max(1, self.parallel)) as pool:
+            futures = [
+                [pool.submit(self._one, messages, decoding, decoding.seed + i) for i in range(n)]
+                for messages in prompts
+            ]
+            return [[f.result().to_dict() for f in row] for row in futures]
 
 
 class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` extras and a GPU
