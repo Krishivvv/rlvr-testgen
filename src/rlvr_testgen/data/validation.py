@@ -20,7 +20,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from rlvr_testgen.data.schema import TestGenExample
-from rlvr_testgen.sandbox.executor import SandboxExecutor
+from rlvr_testgen.sandbox.base import Executor
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +96,7 @@ def build_check_module(example: TestGenExample) -> str:
 
 def verify_examples(
     examples: Sequence[TestGenExample],
-    executor: SandboxExecutor,
+    executor: Executor,
     *,
     batch_size: int = DEFAULT_BATCH_SIZE,
     timeout: int = DEFAULT_TIMEOUT_S,
@@ -115,7 +115,7 @@ def verify_examples(
 
 
 def _verify_batch(
-    batch: Sequence[TestGenExample], executor: SandboxExecutor, *, timeout: int
+    batch: Sequence[TestGenExample], executor: Executor, *, timeout: int
 ) -> VerificationReport:
     """Run one batch, bisecting on failure to isolate the culprit.
 

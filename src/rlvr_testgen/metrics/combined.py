@@ -42,7 +42,7 @@ from rlvr_testgen.metrics.mutation import (
     MutationScore,
     score_verdicts,
 )
-from rlvr_testgen.sandbox.executor import SandboxExecutor
+from rlvr_testgen.sandbox.base import Executor
 from rlvr_testgen.sandbox.result import Status
 
 RUNNER_FILE = "_run_measure.py"
@@ -73,7 +73,7 @@ def measure_suite(
     *,
     function_name: str | None,
     mutant_set: MutantSet,
-    executor: SandboxExecutor,
+    executor: Executor,
     per_mutant_timeout: int = 5,
     reference_timeout: int = 20,
     timeout: int = 180,
@@ -217,9 +217,10 @@ def _build_runner(per_mutant_timeout: int, reference_timeout: int) -> str:
 
 
 _RUNNER = """
-import json, os, pathlib, shutil, sys, time
+import json, os, pathlib, shutil, sys, tempfile, time
 
-WORK = "/tmp/work"
+START = os.getcwd()
+WORK = os.path.join(tempfile.gettempdir(), "work")
 TARGET = "__TARGET__"
 SUITE = "__SUITE__"
 os.makedirs(WORK, exist_ok=True)
@@ -227,7 +228,7 @@ shutil.copyfile(SUITE + ".py", os.path.join(WORK, SUITE + ".py"))
 reference_source = pathlib.Path(TARGET + ".py").read_text()
 sys.path.insert(0, WORK)
 os.chdir(WORK)
-mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
+mutants = json.loads(pathlib.Path(START, "__MUTANTS__").read_text())
 
 __ISOLATED_CORE__
 

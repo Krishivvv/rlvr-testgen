@@ -17,7 +17,7 @@ from rlvr_testgen.metrics.harness import (
     build_files,
     parse_payload,
 )
-from rlvr_testgen.sandbox.executor import SandboxExecutor
+from rlvr_testgen.sandbox.base import Executor
 from rlvr_testgen.sandbox.result import Status
 
 RUNNER_FILE = "_run_tests.py"
@@ -79,7 +79,7 @@ def run_tests(
     test_code: str,
     function_code: str,
     *,
-    executor: SandboxExecutor,
+    executor: Executor,
     function_name: str | None = None,
     timeout: int = DEFAULT_TIMEOUT_S,
 ) -> ExecutionMetrics:

@@ -27,11 +27,12 @@ from rlvr_testgen.metrics.operators import (
     ReturnValueMutation,
     StatementDeletion,
 )
-from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.base import Executor as SandboxExecutor
+from rlvr_testgen.sandbox.factory import backend_available, make_executor
 from rlvr_testgen.sandbox.result import Status
 
-DAEMON_UP = daemon_available()
-requires_docker = pytest.mark.skipif(not DAEMON_UP, reason="Docker daemon not reachable")
+DAEMON_UP = backend_available()
+requires_docker = pytest.mark.skipif(not DAEMON_UP, reason="sandbox backend not available")
 
 CLASSIFY = """
 def classify(n):
@@ -287,7 +288,7 @@ class TestVerdictScoring:
 
 @pytest.fixture(scope="module")
 def executor():
-    ex = SandboxExecutor()
+    ex = make_executor()
     ex.reap_orphans()
     ex.ensure_image()
     yield ex

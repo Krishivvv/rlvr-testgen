@@ -1,0 +1,41 @@
+# GRPO SMOKE run (FR-UI-03, FR-GR-12) on a free Kaggle T4, via kaggle/tasks/grpo_smoke.py.
+#
+# Purpose: prove the training loop, the composite reward in the process sandbox,
+# checkpointing and checkpoint RESUME work end to end before any long run.
+# It is NOT evidence that the model learned anything: a handful of steps on a
+# handful of examples cannot show that, and the results must not be read so.
+#
+# Differences from grpo_b3.yaml, and why:
+#   warm_start - the base model, because B2 (SFT) adapters do not exist yet;
+#   backend    - plain TRL + PEFT (Unsloth is optional and version-sensitive);
+#   steps / completion length - small, so the smoke run takes minutes.
+smoke: true
+smoke_examples: 16
+backend: peft
+precision: auto        # bf16 where supported, fp16 on a T4
+model:
+  warm_start: Qwen/Qwen2.5-Coder-1.5B-Instruct
+  max_seq_length: 2048
+  load_in_4bit: false
+lora:
+  r: 16
+  lora_alpha: 32
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+prompt: configs/prompts/zero_shot.yaml
+reward: configs/reward/default.yaml
+train_split: data/processed/mbpp.parquet
+monitor: configs/training/monitor.yaml
+grpo:
+  output_dir: experiments/grpo_smoke
+  num_generations: 4
+  temperature: 0.8
+  beta: 0.04
+  learning_rate: 5.0e-6
+  max_steps: 4               # first leg; the resume leg continues to resume_to_step
+  per_device_train_batch_size: 8
+  max_completion_length: 256
+  save_steps: 2
+  logging_steps: 1
+  report_to: none
+  seed: 1
+resume_to_step: 6

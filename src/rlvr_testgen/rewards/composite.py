@@ -42,7 +42,8 @@ from rlvr_testgen.rewards.base import (
     triviality_penalty,
 )
 from rlvr_testgen.rewards.config import COMPONENT_NAMES, RewardConfig
-from rlvr_testgen.sandbox.executor import SandboxExecutor
+from rlvr_testgen.sandbox.base import Executor
+from rlvr_testgen.sandbox.factory import make_executor
 
 STAGE_EMPTY = "empty_output"
 STAGE_PARSE = "parse"
@@ -76,6 +77,7 @@ class RewardResult:
     execution: dict[str, Any]
     timings_s: dict[str, float] = field(default_factory=dict)
     mutation_note: str = ""
+    sandbox_backend: str = "not-started"
 
     def component(self, name: str) -> ComponentValue:
         return next(c for c in self.components if c.name == name)
@@ -103,6 +105,7 @@ class RewardResult:
             "mutation": self.mutation,
             "timings_s": self.timings_s,
             "mutation_note": self.mutation_note,
+            "sandbox_backend": self.sandbox_backend,
         }
 
     def summary(self) -> str:
@@ -133,7 +136,7 @@ class CompositeReward:
         self,
         config: RewardConfig | None = None,
         *,
-        executor: SandboxExecutor | None = None,
+        executor: Executor | None = None,
         cache_dir: str | Path | None = None,
     ) -> None:
         self.config = config or RewardConfig.default()
@@ -150,10 +153,14 @@ class CompositeReward:
         ]
 
     @property
-    def executor(self) -> SandboxExecutor:
+    def executor(self) -> Executor:
         if self._executor is None:
-            self._executor = SandboxExecutor()
+            self._executor = make_executor()
         return self._executor
+
+    @property
+    def sandbox_backend(self) -> str:
+        return self._executor.backend if self._executor is not None else "not-started"
 
     def close(self) -> None:
         if self._owns_executor and self._executor is not None:
@@ -252,6 +259,7 @@ class CompositeReward:
             mutation=measurement.mutation.to_dict() if measurement else {},
             timings_s=timings,
             mutation_note=MUTATION_SCORE_NOTE.format(version=self.config.catalogue_version),
+            sandbox_backend=self.sandbox_backend,
         )
 
 

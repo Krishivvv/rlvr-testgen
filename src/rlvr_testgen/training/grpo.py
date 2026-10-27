@@ -57,6 +57,7 @@ def make_trl_reward_fn(
     *,
     log: RewardLog | None = None,
     on_result: Callable[[str, str, RewardResult], None] | None = None,
+    neutralise_failures: bool = False,
 ) -> RewardFn:
     """Adapt :class:`CompositeReward` to TRL's ``reward_funcs`` signature.
 
@@ -64,9 +65,13 @@ def make_trl_reward_fn(
     carry ``function_code`` and ``function_name`` columns. Completions may be
     plain strings or chat-format lists of messages.
 
-    A sandbox harness failure returns ``None`` - TRL treats it as a missing
-    reward rather than a measured zero - because "we failed to measure" must
-    never be learned as "your tests were worthless" (sandbox/result.py).
+    A sandbox harness failure is reported as ``None``, because "we failed to
+    measure" must never be learned as "your tests were worthless"
+    (sandbox/result.py). BUT with a single reward function TRL sums the
+    missing value to 0 (``nansum``) - exactly the forbidden reading. So for
+    training, ``neutralise_failures=True`` replaces each failure with the mean
+    of the MEASURED rewards for the same prompt, which gives that sample zero
+    advantage within its GRPO group: nothing is learned from it either way.
     """
 
     def reward_fn(
@@ -91,9 +96,29 @@ def make_trl_reward_fn(
             if on_result is not None:
                 on_result(str(prompt), text, result)
             scores.append(value)
+        if neutralise_failures:
+            return list(neutralised([str(p) for p in prompts], scores))
         return scores
 
     return reward_fn
+
+
+def neutralised(prompts: Sequence[str], scores: Sequence[float | None]) -> list[float]:
+    """Replace each ``None`` by the mean measured reward of its prompt's group.
+
+    A group with no measured reward gets one common value, so every member has
+    zero advantage. The value is irrelevant then; 0.0 is used.
+    """
+    measured: dict[str, list[float]] = {}
+    for prompt, score in zip(prompts, scores, strict=True):
+        if score is not None:
+            measured.setdefault(prompt, []).append(score)
+    return [
+        score
+        if score is not None
+        else (statistics.fmean(measured[prompt]) if prompt in measured else 0.0)
+        for prompt, score in zip(prompts, scores, strict=True)
+    ]
 
 
 def _completion_text(completion: Any) -> str:
@@ -116,24 +141,69 @@ def group_std_mean(rewards: Sequence[float | None], group_size: int) -> float:
     return statistics.fmean(stds) if stds else 0.0
 
 
+def precision_flags(precision: str, *, cuda: bool, bf16_supported: bool) -> dict[str, bool]:
+    """``auto``: bf16 where the GPU has it, fp16 on a T4, full precision on CPU."""
+    if precision == "auto":
+        precision = ("bf16" if bf16_supported else "fp16") if cuda else "fp32"
+    if precision not in {"bf16", "fp16", "fp32"}:
+        msg = f"unknown precision {precision!r}"
+        raise ValueError(msg)
+    return {"bf16": precision == "bf16", "fp16": precision == "fp16"}
+
+
 def train(
     config: Mapping[str, Any],
-) -> None:  # pragma: no cover - requires a GPU and `train` extras
-    """Run GRPO with Unsloth + TRL. NOT EXECUTED; see the module docstring."""
+    *,
+    output_dir: str | None = None,
+    max_steps: int | None = None,
+    resume_from_checkpoint: str | bool | None = None,
+) -> dict[str, Any]:  # pragma: no cover - requires a GPU and `train` extras
+    """Run GRPO with TRL (``backend: peft``, default) or Unsloth + TRL.
+
+    Returns the trainer's log history, the final step and the reward log, so
+    the caller can save them next to the checkpoints. A smoke run is evidence
+    that the loop, reward, checkpointing and resume work, NOT that the policy
+    learned anything.
+    """
+    import torch
     from datasets import Dataset
-    from trl import GRPOConfig, GRPOTrainer  # type: ignore[import-not-found]
-    from unsloth import FastLanguageModel  # type: ignore[import-not-found]
+    from trl import GRPOConfig, GRPOTrainer
 
     from rlvr_testgen.data.loaders import read_parquet
     from rlvr_testgen.eval.prompts import PromptTemplate
     from rlvr_testgen.rewards.config import RewardConfig
 
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=config["model"]["warm_start"],
-        max_seq_length=int(config["model"]["max_seq_length"]),
-        load_in_4bit=bool(config["model"]["load_in_4bit"]),
-    )
-    model = FastLanguageModel.get_peft_model(model, **config["lora"])
+    backend = str(config.get("backend", "peft"))
+    model_spec = config["model"]
+    peft_config = None
+    if backend == "unsloth":
+        from unsloth import FastLanguageModel
+
+        model, tokenizer = FastLanguageModel.from_pretrained(
+            model_name=model_spec["warm_start"],
+            max_seq_length=int(model_spec["max_seq_length"]),
+            load_in_4bit=bool(model_spec["load_in_4bit"]),
+        )
+        model = FastLanguageModel.get_peft_model(model, **config["lora"])
+    elif backend == "peft":
+        from peft import LoraConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        cuda = torch.cuda.is_available()
+        dtype = (
+            (torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16)
+            if cuda
+            else torch.float32
+        )
+        tokenizer = AutoTokenizer.from_pretrained(model_spec["warm_start"])
+        model = AutoModelForCausalLM.from_pretrained(
+            model_spec["warm_start"], torch_dtype=dtype, device_map={"": 0} if cuda else None
+        )
+        peft_config = LoraConfig(task_type="CAUSAL_LM", **config["lora"])
+    else:
+        msg = f"unknown training backend {backend!r}"
+        raise ValueError(msg)
+
     prompt = PromptTemplate.from_yaml(config["prompt"])
     examples = read_parquet(config["train_split"])
     if config.get("smoke"):
@@ -148,12 +218,42 @@ def train(
             for e in examples
         ]
     )
+    grpo_args = dict(config["grpo"])
+    grpo_args.update(
+        precision_flags(
+            str(config.get("precision", "auto")),
+            cuda=torch.cuda.is_available(),
+            bf16_supported=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
+        )
+    )
+    if output_dir is not None:
+        grpo_args["output_dir"] = output_dir
+    if max_steps is not None:
+        grpo_args["max_steps"] = max_steps
+    reward_log = RewardLog()
     reward = CompositeReward(RewardConfig.from_yaml(config["reward"]))
     trainer = GRPOTrainer(
         model=model,
         processing_class=tokenizer,
-        reward_funcs=[make_trl_reward_fn(reward)],
-        args=GRPOConfig(**config["grpo"]),
+        reward_funcs=[make_trl_reward_fn(reward, log=reward_log, neutralise_failures=True)],
+        args=GRPOConfig(**grpo_args),
         train_dataset=dataset,
+        peft_config=peft_config,
     )
-    trainer.train(resume_from_checkpoint=config.get("resume_from_checkpoint"))
+    try:
+        trainer.train(
+            resume_from_checkpoint=resume_from_checkpoint
+            if resume_from_checkpoint is not None
+            else config.get("resume_from_checkpoint")
+        )
+        sandbox = reward.executor.isolation_report()
+    finally:
+        reward.close()
+    return {
+        "global_step": int(trainer.state.global_step),
+        "log_history": list(trainer.state.log_history),
+        "reward_summary": reward_log.summary(),
+        "rewards_scored": len(reward_log.rewards),
+        "measurement_failures": reward_log.measurement_failures,
+        "sandbox": sandbox,
+    }

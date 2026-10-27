@@ -75,6 +75,8 @@ class SandboxExecutor:
     constructing an executor never require Docker to be running.
     """
 
+    backend: Final = "docker"
+
     def __init__(
         self,
         config: SandboxConfig | None = None,
@@ -107,6 +109,19 @@ class SandboxExecutor:
         tb: TracebackType | None,
     ) -> None:
         self.close()
+
+    def isolation_report(self) -> dict[str, Any]:
+        """What this backend isolates; recorded against every result."""
+        return {
+            "backend": self.backend,
+            "degraded": False,
+            "network_isolated": True,
+            "filesystem": "read-only root, tmpfs /tmp, per-container volume",
+            "memory_limit": self.config.memory_limit,
+            "pids_limit": self.config.pids_limit,
+            "nofile_limit": self.config.nofile_limit,
+            "user": self.config.user,
+        }
 
     # -- image -------------------------------------------------------------
 
@@ -302,6 +317,9 @@ class SandboxExecutor:
             "user": self.config.user,
             "working_dir": self.config.workdir,
             "labels": {LABEL_KEY: "1"},
+            # The in-container runner may SIGKILL every other process before it
+            # writes its report: inside a private PID namespace that is safe.
+            "environment": {"RLVR_SANDBOX_KILL_SCOPE": "container"},
             # Explicit removal instead: auto_remove races with reading logs and
             # exit status, and fails intermittently under load.
             "auto_remove": False,

@@ -125,6 +125,13 @@ ignore_missing_imports = true
 module = ["yaml", "yaml.*"]
 ignore_missing_imports = true
 
+# The GPU stack is not installed locally (no GPU; it is installed on Kaggle
+# at run time). Confined to models/generator.py (TransformersGenerator) and
+# training/grpo.py (train), both lazily imported and GPU-only.
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*", "trl", "trl.*", "peft", "peft.*", "unsloth", "unsloth.*"]
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------------------
 # pytest
 # ---------------------------------------------------------------------------

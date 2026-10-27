@@ -39,7 +39,7 @@ from typing import Final
 #: ``isolated_run`` and ``kill_everything_else``. Requires ``WORK``, ``TARGET``
 #: and ``SUITE`` to be defined by the including runner.
 ISOLATED_CORE: Final = r'''
-import importlib, json, os, select, signal, sys, time
+import importlib, json, os, select, signal, sys, tempfile, time
 
 import pytest
 
@@ -101,7 +101,7 @@ def _child(source, collect, with_coverage, write_fd):
         cov = None
         if with_coverage:
             import coverage
-            cov = coverage.Coverage(branch=True, source=[TARGET], data_file="/tmp/.coverage")
+            cov = coverage.Coverage(branch=True, source=[TARGET], data_file=os.path.join(tempfile.gettempdir(), ".coverage"))
             cov.start()
         try:
             code = int(pytest.main(args, plugins=[recorder] if recorder else []))
@@ -114,8 +114,9 @@ def _child(source, collect, with_coverage, write_fd):
             report["execution"] = recorder.as_dict()
         if cov is not None:
             try:
-                cov.json_report(outfile="/tmp/cov.json")
-                with open("/tmp/cov.json") as handle:
+                cov_json = os.path.join(tempfile.gettempdir(), "cov.json")
+                cov.json_report(outfile=cov_json)
+                with open(cov_json) as handle:
                     files = json.load(handle).get("files", {})
                 entry = files.get(TARGET + ".py") or (next(iter(files.values())) if files else {})
                 report["coverage"] = entry.get("summary", {})
@@ -212,13 +213,41 @@ def verdict(run):
     return "broken"
 
 
+def _uid_of(pid):
+    try:
+        with open("/proc/%d/status" % pid) as handle:
+            for line in handle:
+                if line.startswith("Uid:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
 def kill_everything_else():
-    """SIGKILL every process except PID 1 and this one, so nothing writes after us."""
+    """SIGKILL every other process that could write after us.
+
+    RLVR_SANDBOX_KILL_SCOPE, set by the executor, says how far that reaches:
+    "container" - every process except PID 1 (Docker: a private PID namespace);
+    "uid"       - every process of this sandbox's dedicated user (process
+                  backend running the suite as an unprivileged user);
+    anything else - nothing beyond the per-run process groups already killed,
+                  because on a shared machine a wider sweep would hit
+                  unrelated processes. That weaker case is recorded by the
+                  executor as degraded isolation.
+    """
+    scope = os.environ.get("RLVR_SANDBOX_KILL_SCOPE", "")
     me = os.getpid()
+    my_uid = os.getuid()
     for entry in os.listdir("/proc"):
-        if entry.isdigit() and int(entry) not in (1, me):
+        if not entry.isdigit():
+            continue
+        pid = int(entry)
+        if pid in (1, me):
+            continue
+        if scope == "container" or (scope == "uid" and _uid_of(pid) == my_uid):
             try:
-                os.kill(int(entry), signal.SIGKILL)
+                os.kill(pid, signal.SIGKILL)
             except OSError:
                 pass
 

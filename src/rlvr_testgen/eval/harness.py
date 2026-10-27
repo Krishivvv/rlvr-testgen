@@ -158,6 +158,41 @@ def run_identifier(config: EvalConfig) -> str:
     return f"{config.name}-{stamp}-{config.digest[:8]}"
 
 
+def build_manifest(
+    run_id: str,
+    config: EvalConfig,
+    reward: CompositeReward,
+    prompt: PromptTemplate,
+    exemplar_ids: Sequence[str],
+    generator: Mapping[str, Any],
+) -> dict[str, Any]:
+    """FR-EV-09 provenance, shared by the interactive and the batched path."""
+    commit, dirty = _git("rev-parse", "HEAD"), bool(_git("status", "--porcelain"))
+    if commit is None:
+        # A hosted-GPU copy has no .git; scripts/package_kaggle.py records the
+        # revision it packaged. Absent both, the commit stays None (unknown).
+        stamp = REPO_ROOT / "SOURCE_REVISION.json"
+        if stamp.is_file():
+            revision = json.loads(stamp.read_text(encoding="utf-8"))
+            commit, dirty = revision.get("git_commit"), bool(revision.get("git_dirty", True))
+    return {
+        "run_id": run_id,
+        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "eval_config": config.to_dict(),
+        "eval_config_digest": config.digest,
+        "reward_config_digest": reward.config.digest,
+        "reward_config_name": reward.config.name,
+        "prompt": prompt.to_dict(),
+        "prompt_digest": prompt.digest,
+        "exemplars": list(exemplar_ids),
+        "generator": dict(generator),
+        "sandbox": reward.executor.isolation_report(),
+        "git_commit": commit,
+        "git_dirty": dirty,
+        "lockfile_sha256": _sha256_file(REPO_ROOT / "uv.lock"),
+    }
+
+
 def _load_records(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
@@ -201,21 +236,14 @@ def evaluate(
         log(f"resuming run {run_id}")
     else:
         run_id = run_dir.name
-        manifest = {
-            "run_id": run_id,
-            "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "eval_config": config.to_dict(),
-            "eval_config_digest": config.digest,
-            "reward_config_digest": reward.config.digest,
-            "reward_config_name": reward.config.name,
-            "prompt": prompt.to_dict(),
-            "prompt_digest": prompt.digest,
-            "exemplars": [e.id for e in exemplars],
-            "generator": generator.describe(),
-            "git_commit": _git("rev-parse", "HEAD"),
-            "git_dirty": bool(_git("status", "--porcelain")),
-            "lockfile_sha256": _sha256_file(REPO_ROOT / "uv.lock"),
-        }
+        manifest = build_manifest(
+            run_id,
+            config,
+            reward,
+            prompt,
+            [e.id for e in exemplars],
+            generator.describe(),
+        )
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     done = {(r["split"], r["task_id"], r["sample"]) for r in _load_records(records_path)}

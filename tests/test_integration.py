@@ -21,9 +21,11 @@ from rlvr_testgen.eval.prompts import PromptError, PromptTemplate
 from rlvr_testgen.models.generator import DecodingConfig, StubGenerator
 from rlvr_testgen.rewards.composite import CompositeReward
 from rlvr_testgen.rewards.config import RewardConfig
-from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.factory import backend_available, make_executor
 
-requires_docker = pytest.mark.skipif(not daemon_available(), reason="Docker daemon not reachable")
+requires_docker = pytest.mark.skipif(
+    not backend_available(), reason="sandbox backend not available"
+)
 REPO = Path(__file__).resolve().parents[1]
 
 
@@ -112,7 +114,7 @@ class TestPure:
 @pytest.mark.docker
 @requires_docker
 def test_end_to_end_with_stub_generator(tmp_path: Path) -> None:
-    executor = SandboxExecutor()
+    executor = make_executor()
     executor.ensure_image()
     splits = {
         "mbpp": [example("mbpp/1"), example("mbpp/2")],

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -87,3 +88,107 @@ def run(
         )
     log(f"run directory: {run_dir}")
     return summary
+
+
+def run_batch(
+    config_path: str | Path,
+    run_dir: str | Path,
+    *,
+    phases: tuple[str, ...] = ("generate", "score"),
+    smoke: bool = False,
+    batch_size: int = 16,
+    workers: int = 2,
+    log: Callable[[str], None] = print,
+) -> dict[str, Any] | None:
+    """The batched GPU path (:mod:`rlvr_testgen.eval.batch`). Resumable per phase."""
+    from rlvr_testgen.eval import batch
+    from rlvr_testgen.eval.harness import _load_records, build_manifest, summarise
+
+    config = EvalConfig.from_yaml(config_path)
+    if smoke:
+        config = config.smoke()
+    reward_path = str(REPO_ROOT / config.reward_path)
+    prompt = PromptTemplate.from_yaml(REPO_ROOT / config.prompt_path)
+    splits = load_splits(config.splits)
+    training = {e.id: e for e in splits.get(TRAINING_SPLIT, [])}
+    exemplars = prompt.resolve_exemplars(training) if prompt.exemplar_ids else []
+    planned = batch.plan_tasks(config, splits, frozenset(e.id for e in exemplars))
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = run_dir / "manifest.json"
+    log(json.dumps(config.to_dict(), indent=2))
+    log(f"eval config digest {config.digest}; {len(planned)} tasks planned")
+
+    manifest: dict[str, Any] | None = None
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest["eval_config_digest"] != config.digest:
+            msg = (
+                "run directory belongs to a different evaluation configuration; refusing to resume"
+            )
+            raise ValueError(msg)
+
+    if "generate" in phases:
+        generator = build_generator(config.generator)
+        if manifest is None:
+            with CompositeReward(RewardConfig.from_yaml(reward_path)) as reward:
+                manifest = build_manifest(
+                    run_dir.name,
+                    config,
+                    reward,
+                    prompt,
+                    [e.id for e in exemplars],
+                    {**generator.describe(), "path": "eval.batch"},
+                )
+            manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        generate_batch = getattr(generator, "generate_batch", None)
+        if generate_batch is None:
+            msg = f"generator backend {config.generator.get('backend')!r} has no batched mode"
+            raise ValueError(msg)
+        batch.generate_all(
+            config,
+            lambda prompts, n, seed: generate_batch(prompts, n, config.decoding, seed),
+            planned,
+            prompt,
+            exemplars,
+            run_dir,
+            batch_size=batch_size,
+            log=log,
+        )
+
+    if "score" in phases:
+        if manifest is None:
+            msg = "no manifest.json: run the generate phase first"
+            raise ValueError(msg)
+        # Scoring may happen on a different host from generation (e.g. GPU
+        # generation on Kaggle, Docker scoring on the laptop), so every scoring
+        # session records its own sandbox; per-record backends are in each
+        # reward's ``sandbox_backend`` as well.
+        from rlvr_testgen.sandbox.factory import make_executor
+
+        probe = make_executor()
+        try:
+            session = {
+                "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "workers": workers,
+                "sandbox": probe.isolation_report(),
+            }
+        finally:
+            probe.close()
+        manifest.setdefault("scoring_sessions", []).append(session)
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        tasks = {task.id: task for _, task in planned}
+        batch.score_all(
+            run_dir,
+            tasks,
+            reward_path,
+            workers=workers,
+            run_id=str(manifest["run_id"]),
+            cache_dir=str(REPO_ROOT / "data" / "cache" / "mutants"),
+            log=log,
+        )
+        summary = summarise(_load_records(run_dir / batch.RECORDS), config, manifest)
+        (run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        log(f"run directory: {run_dir}")
+        return summary
+    return None

@@ -1,0 +1,23 @@
+
+== isolation report ==
+{
+ "backend": "process",
+ "degraded": true,
+ "platform": "linux",
+ "network_isolated": false,
+ "runs_as_unprivileged_user": true,
+ "user": "nobody",
+ "process_limit_enforced": true,
+ "memory_limit_mb": 1024,
+ "nofile_limit": 256,
+ "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+ "kill_scope": "uid"
+}
+== tests ==
+s......s................................................................ [ 33%]
+........................................................................ [ 67%]
+....................................................................     [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+210 passed, 2 skipped in 137.36s (0:02:17)

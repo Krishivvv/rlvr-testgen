@@ -220,7 +220,8 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
     def __init__(
         self, model_id: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct", revision: str | None = None
     ) -> None:
-        from transformers import (  # type: ignore[import-not-found]
+        import torch
+        from transformers import (
             AutoModelForCausalLM,
             AutoTokenizer,
         )
@@ -228,9 +229,21 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
         self.model_id = model_id
         self.revision = revision
         self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_id, revision=revision, torch_dtype="auto", device_map="auto"
+        # The free T4 has no native bfloat16: use float16 there. One device
+        # per process - run one process per GPU instead of sharding a 1.5B model.
+        cuda = torch.cuda.is_available()
+        self.dtype = (
+            (torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16)
+            if cuda
+            else torch.float32
         )
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_id,
+            revision=revision,
+            torch_dtype=self.dtype,
+            device_map={"": 0} if cuda else None,
+        )
+        self.model.eval()
 
     def describe(self) -> dict[str, Any]:
         template = str(getattr(self.tokenizer, "chat_template", "") or "")
@@ -238,13 +251,14 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             "backend": self.backend,
             "model": self.model_id,
             "revision": self.revision,
+            "dtype": str(self.dtype),
             "chat_template_sha256": hashlib.sha256(template.encode()).hexdigest(),
         }
 
     def generate(
         self, messages: Sequence[Message], n: int, decoding: DecodingConfig
     ) -> list[Generation]:
-        import torch  # type: ignore[import-not-found]
+        import torch
 
         prompt = self.tokenizer.apply_chat_template(
             [dict(m) for m in messages], tokenize=False, add_generation_prompt=True
@@ -274,6 +288,58 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
                 )
             )
         return outputs
+
+    def generate_batch(
+        self, prompts: Sequence[Sequence[Message]], n: int, decoding: DecodingConfig, seed: int
+    ) -> list[list[dict[str, Any]]]:
+        """Many prompts x n samples in one padded batch (eval.batch phase 1)."""
+        import torch
+
+        self.tokenizer.padding_side = "left"
+        if self.tokenizer.pad_token is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        texts = [
+            self.tokenizer.apply_chat_template(
+                [dict(m) for m in messages], tokenize=False, add_generation_prompt=True
+            )
+            for messages in prompts
+        ]
+        inputs = self.tokenizer(texts, return_tensors="pt", padding=True).to(self.model.device)
+        torch.manual_seed(seed)
+        started = time.perf_counter()
+        with torch.no_grad():
+            tokens = self.model.generate(
+                **inputs,
+                do_sample=decoding.temperature > 0,
+                temperature=max(decoding.temperature, 1e-5),
+                top_p=decoding.top_p,
+                max_new_tokens=decoding.max_new_tokens,
+                num_return_sequences=n,
+                pad_token_id=self.tokenizer.pad_token_id,
+            )
+        elapsed = (time.perf_counter() - started) / max(1, len(prompts) * n)
+        width = inputs["input_ids"].shape[1]
+        prompt_lengths = inputs["attention_mask"].sum(dim=1).tolist()
+        results: list[list[dict[str, Any]]] = []
+        for p in range(len(prompts)):
+            samples = []
+            for i in range(n):
+                new = tokens[p * n + i][width:]
+                new = new[new != self.tokenizer.pad_token_id]
+                samples.append(
+                    Generation(
+                        text=self.tokenizer.decode(new, skip_special_tokens=True),
+                        prompt_tokens=int(prompt_lengths[p]),
+                        completion_tokens=int(new.shape[0]),
+                        seconds=elapsed,
+                        finish_reason="length"
+                        if new.shape[0] >= decoding.max_new_tokens
+                        else "stop",
+                        sample_seed=seed,
+                    ).to_dict()
+                )
+            results.append(samples)
+        return results
 
 
 def _file_sha256(path: str) -> str | None:

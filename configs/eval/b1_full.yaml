@@ -1,0 +1,25 @@
+# B1 FULL-SPLIT evaluation (FR-BL-01) on a free hosted GPU (Kaggle / Colab).
+#
+# Same prompt, reward, decoding and selection seed as b1_pilot.yaml; only the
+# task count and the generator backend differ (see b0_full.yaml). Decoding is
+# identical for B0 and B1 (FR-BL-03). The few-shot exemplars come from the
+# training split and are excluded from every evaluated split.
+eval:
+  name: b1_few_shot_full
+  baseline: B1
+  prompt: configs/prompts/few_shot.yaml
+  reward: configs/reward/default.yaml
+  splits: [real, humaneval, mbpp]
+  tasks_per_split: null
+  selection_seed: 20261026
+  samples_per_task: 5
+  # pass@k success criterion (SRS Appendix D): mutation score >= threshold.
+  pass_threshold: 0.5
+  decoding:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1234
+  generator:
+    backend: transformers
+    model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct

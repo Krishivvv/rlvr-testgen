@@ -60,7 +60,7 @@ def capture_rng_state() -> dict[str, str]:
     except ImportError:
         pass
     try:
-        import torch  # type: ignore[import-not-found]
+        import torch
 
         state["torch"] = _encode(torch.get_rng_state())
         if torch.cuda.is_available():

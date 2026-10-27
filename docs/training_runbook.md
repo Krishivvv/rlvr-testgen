@@ -24,6 +24,30 @@ uv run python scripts/run_eval.py configs/eval/b0_pilot.yaml --resume experiment
 - `summary.json` holds the Appendix D metrics per split: mean and standard deviation over tasks, pass@1 and pass@5.
 - **Full-split run:** copy the config and set `tasks_per_split: null`. On this CPU that takes days; use a GPU and `generator.backend: transformers`.
 
+## 2a. Free hosted GPUs: Kaggle (primary) and Colab (backup)
+
+Neither host has Docker. Every run there scores with the **process sandbox** (ADR-007, SRS A1 degraded isolation). Its isolation report is saved with every result. Check `kaggle quota` first: the free tier gives 30 GPU hours a week. Never enable paid compute.
+
+1. **Package the code** as a private dataset. Kernels cannot clone the private GitHub repository.
+   ```bash
+   python scripts/package_kaggle.py                            # dist/kaggle/dataset/
+   kaggle datasets create -p dist/kaggle/dataset               # first time; private by default
+   kaggle datasets version -p dist/kaggle/dataset -m "<commit>" # afterwards
+   ```
+   The archive holds every tracked file, the processed splits, pinned sandbox wheels, and `SOURCE_REVISION.json` (the commit, which run manifests record).
+2. **Push a kernel**, in this order:
+   ```bash
+   python scripts/push_kaggle.py sandbox-check --push     # CPU: the sandbox suites ON Kaggle
+   python scripts/push_kaggle.py baselines-smoke --push   # GPU: 1 task/split, end to end
+   python scripts/push_kaggle.py baselines-full --push    # GPU: full-split B0 and B1
+   python scripts/push_kaggle.py grpo-smoke --push        # GPU: GRPO smoke + verified resume
+   kaggle kernels status krishivvv/rlvr-<name>
+   kaggle kernels output krishivvv/rlvr-<name> -p <local dir>
+   ```
+   A baselines session that runs out of time keeps what it finished. Re-push with `--resume-from krishivvv/rlvr-baselines-full` to attach the previous output and continue.
+3. **Colab:** `notebooks/colab_runs.ipynb` runs the same task scripts. Upload the archive from step 1.
+4. **Batched evaluation** (`scripts/run_eval_batch.py`) is the GPU path. Phase 1 generates many prompts per batch; phase 2 scores in parallel with one sandbox user per worker. It writes the same records as `run_eval.py`. The phases can run on different hosts: generate on the GPU, then score with Docker on the laptop using `--phase score`.
+
 ## 3. Reward-hacking incidence of a run
 
 ```python

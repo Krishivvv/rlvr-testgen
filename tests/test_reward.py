@@ -28,10 +28,12 @@ from rlvr_testgen.rewards.composite import (
     CompositeReward,
 )
 from rlvr_testgen.rewards.config import ConfigError, RewardConfig
-from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.factory import backend_available, make_executor
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs" / "reward"
-requires_docker = pytest.mark.skipif(not daemon_available(), reason="Docker daemon not reachable")
+requires_docker = pytest.mark.skipif(
+    not backend_available(), reason="sandbox backend not available"
+)
 
 CLASSIFY = """
 def classify(n):
@@ -187,7 +189,7 @@ class TestShortCircuitWithoutDocker:
 
 @pytest.fixture(scope="module")
 def docker_reward():
-    executor = SandboxExecutor()
+    executor = make_executor()
     executor.reap_orphans()
     executor.ensure_image()
     with CompositeReward(executor=executor) as reward:

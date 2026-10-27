@@ -119,14 +119,14 @@ sys.stdout.write("{MARKER}" + json.dumps({{
 
 # Same run, under coverage, scoped to the target module only.
 COVERAGE_RUNNER: Final = f'''
-import json, sys
+import json, os, sys, tempfile
 import coverage
 import pytest
 
 cov = coverage.Coverage(
     branch=True,
     source=["{TARGET_MODULE}"],
-    data_file="/tmp/.coverage",
+    data_file=os.path.join(tempfile.gettempdir(), ".coverage"),
 )
 cov.start()
 try:
@@ -137,8 +137,9 @@ finally:
 
 payload = {{"exit_code": int(code)}}
 try:
-    cov.json_report(outfile="/tmp/cov.json")
-    with open("/tmp/cov.json") as handle:
+    cov_json = os.path.join(tempfile.gettempdir(), "cov.json")
+    cov.json_report(outfile=cov_json)
+    with open(cov_json) as handle:
         report = json.load(handle)
     files = report.get("files", {{}})
     entry = files.get("{TARGET_MODULE}.py")

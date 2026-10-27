@@ -1,0 +1,75 @@
+unpacked to /tmp/rlvr-testgen; running kaggle/tasks/sandbox_check.py 
+[03:19:30] $ /usr/local/bin/python -m pip install -q --no-index --find-links /tmp/rlvr-testgen/_wheels pytest==9.1.1 coverage==7.13.1 docker
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+[03:19:34] code revision: {
+  "git_commit": "733866eb0dde7203ea44222b787f8c1c61b407a5",
+  "git_dirty": true,
+  "packaged_at": "2026-10-27T03:17:59+00:00",
+  "files": 139,
+  "wheels": [
+    "coverage-7.13.1-py3-none-any.whl",
+    "docker-7.2.0-py3-none-any.whl",
+    "iniconfig-2.3.1-py3-none-any.whl",
+    "pluggy-1.7.0-py3-none-any.whl",
+    "pygments-2.21.0-py3-none-any.whl",
+    "pytest-9.1.1-py3-none-any.whl"
+  ]
+}
+[03:19:35] {
+  "python": "3.11.18 (main, Oct 26 2026, 22:56:34) [GCC 14.2.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}
+[03:19:35] $ /usr/local/bin/python -m pytest -q -rs --junitxml=/kaggle/working/pytest.xml tests/test_sandbox_process.py tests/test_metrics.py tests/test_mutation.py tests/test_reward.py tests/test_reward_adversarial.py tests/test_integration.py tests/test_eval_batch.py tests/test_structure.py tests/test_training.py
+s......s................................................................ [ 33%]
+........................................................................ [ 66%]
+s......................................................................  [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_sandbox_process.py:38: Windows-only refusal check
+SKIPPED [1] tests/test_sandbox_process.py:138: host refused a private network namespace: NETWORK NOT ISOLATED (recorded)
+SKIPPED [1] tests/test_eval_batch.py:98: running as root: users would really be created
+212 passed, 3 skipped in 232.78s (0:03:52)
+
+[03:23:28] pytest exit status 0
+[03:23:28] $ /usr/local/bin/python scripts/profile_reward.py --tasks 60 --warm 10 --json /kaggle/working/reward_latency_process.json
+Docker daemon not reachable.
+== outputs ==
+total 48
+drwxr-xr-x 2 root root  4096 Oct 27 03:23 .
+drwxr-xr-x 4 root root  4096 Oct 27 03:19 ..
+-rw-r--r-- 1 root root   536 Oct 27 03:19 environment.json
+-rw-r--r-- 1 root root   646 Oct 27 03:23 pytest.txt
+-rw-r--r-- 1 root root 32517 Oct 27 03:23 pytest.xml
+{
+  "python": "3.11.18 (main, Oct 26 2026, 22:56:34) [GCC 14.2.0]",
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid"
+  },
+  "cpu_count": 4,
+  "euid": 0,
+  "nvidia_smi": null
+}

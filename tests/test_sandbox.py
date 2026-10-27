@@ -8,6 +8,7 @@ The adversarial cases are the point of this file. An untested safety mechanism
 is not a safety mechanism.
 """
 
+import os
 import textwrap
 import time
 
@@ -23,7 +24,10 @@ from rlvr_testgen.sandbox.executor import (
 from rlvr_testgen.sandbox.result import Status, classify
 
 DAEMON_UP = daemon_available()
-requires_docker = pytest.mark.skipif(not DAEMON_UP, reason="Docker daemon not reachable")
+requires_docker = pytest.mark.skipif(
+    not DAEMON_UP or os.environ.get("RLVR_SANDBOX_BACKEND", "docker") != "docker",
+    reason="Docker daemon not reachable, or another sandbox backend selected",
+)
 
 
 def src(code: str) -> str:

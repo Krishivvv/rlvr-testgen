@@ -15,9 +15,11 @@ from rlvr_testgen.metrics.structure import analyse
 from rlvr_testgen.rewards.audit import ATTACKS, LEGITIMATE, TASKS, default_configs
 from rlvr_testgen.rewards.composite import CompositeReward
 from rlvr_testgen.rewards.config import CONFIG_ROOT
-from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.factory import backend_available, make_executor
 
-requires_docker = pytest.mark.skipif(not daemon_available(), reason="Docker daemon not reachable")
+requires_docker = pytest.mark.skipif(
+    not backend_available(), reason="sandbox backend not available"
+)
 
 #: Measured post-mitigation reward (26 Oct 2026) + 0.02.
 CEILINGS = {
@@ -83,7 +85,7 @@ def test_legitimate_suites_trigger_nothing(suite) -> None:
 
 @pytest.fixture(scope="module")
 def rewards():
-    executor = SandboxExecutor()
+    executor = make_executor()
     executor.reap_orphans()
     executor.ensure_image()
     configs = default_configs()

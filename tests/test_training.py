@@ -16,7 +16,12 @@ from rlvr_testgen.training.checkpointing import (
     CheckpointManager,
     CheckpointMismatchError,
 )
-from rlvr_testgen.training.grpo import group_std_mean, make_trl_reward_fn
+from rlvr_testgen.training.grpo import (
+    group_std_mean,
+    make_trl_reward_fn,
+    neutralised,
+    precision_flags,
+)
 from rlvr_testgen.training.monitor import (
     FLAG,
     HALT,
@@ -142,9 +147,43 @@ class TestTrlAdapter:
         assert scores == [0.8, None]
         assert fake.calls == [("c1", "g"), ("c2", "g")]
 
+    def test_failures_get_zero_advantage_when_neutralised(self) -> None:
+        """TRL nansums a lone None to 0; training must not see that as a real 0."""
+        fake = _FakeReward(
+            [
+                _FakeResult(0.8),
+                _FakeResult(0.0, failed=True),
+                _FakeResult(0.4),
+                _FakeResult(0.0, failed=True),
+            ]
+        )
+        fn = make_trl_reward_fn(fake, neutralise_failures=True)  # type: ignore[arg-type]
+        scores = fn(
+            ["p1", "p1", "p1", "p2"],
+            ["a", "b", "c", "d"],
+            function_code=["f"] * 4,
+            function_name=["g"] * 4,
+        )
+        assert scores == [0.8, pytest.approx(0.6), 0.4, 0.0]
+        assert neutralised(["p", "p"], [None, None]) == [0.0, 0.0]
+
     def test_group_std(self) -> None:
         assert group_std_mean([1.0, 1.0, 0.0, 1.0], 2) == pytest.approx(0.25)
         assert group_std_mean([0.5, 0.5, 0.5, 0.5], 2) == 0.0
+
+    def test_precision_follows_the_hardware(self) -> None:
+        t4 = precision_flags("auto", cuda=True, bf16_supported=False)
+        assert t4 == {"bf16": False, "fp16": True}
+        assert precision_flags("auto", cuda=True, bf16_supported=True) == {
+            "bf16": True,
+            "fp16": False,
+        }
+        assert precision_flags("auto", cuda=False, bf16_supported=False) == {
+            "bf16": False,
+            "fp16": False,
+        }
+        with pytest.raises(ValueError, match="unknown precision"):
+            precision_flags("int8", cuda=True, bf16_supported=True)
 
 
 class TestHackingCategories:

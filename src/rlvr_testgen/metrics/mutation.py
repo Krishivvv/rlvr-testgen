@@ -32,6 +32,7 @@ import copy
 import hashlib
 import json
 import logging
+import os
 import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -47,7 +48,7 @@ from rlvr_testgen.metrics.harness import (
 )
 from rlvr_testgen.metrics.isolation import ISOLATED_CORE
 from rlvr_testgen.metrics.operators import CATALOGUE_VERSION, CATALOGUES
-from rlvr_testgen.sandbox.executor import SandboxExecutor
+from rlvr_testgen.sandbox.base import Executor
 from rlvr_testgen.sandbox.result import Status
 
 logger = logging.getLogger(__name__)
@@ -268,7 +269,9 @@ class MutantCache:
         if self.directory is not None:
             try:
                 self.directory.mkdir(parents=True, exist_ok=True)
-                tmp = self.directory / f"{key}.json.tmp"
+                # Per-process temp name: parallel scoring workers share the
+                # directory, and the final replace is atomic either way.
+                tmp = self.directory / f"{key}.{os.getpid()}.json.tmp"
                 tmp.write_text(json.dumps(entry.to_dict()), encoding="utf-8")
                 tmp.replace(self.directory / f"{key}.json")
             except OSError as exc:  # a cache that cannot persist is still a cache
@@ -385,7 +388,7 @@ class MutationEngine:
         test_code: str,
         function_code: str,
         *,
-        executor: SandboxExecutor,
+        executor: Executor,
         function_name: str | None = None,
         timeout: int = DEFAULT_TIMEOUT_S,
     ) -> MutationScore:
@@ -528,16 +531,17 @@ def build_runner(per_mutant_timeout: int) -> str:
 # forge the whole report through pytest's saved stdout descriptor.
 _RUNNER_TEMPLATE = (
     """
-import json, os, pathlib, shutil, sys
+import json, os, pathlib, shutil, sys, tempfile
 
-WORK = "/tmp/work"
+START = os.getcwd()
+WORK = os.path.join(tempfile.gettempdir(), "work")
 TARGET = "__TARGET__"
 SUITE = "__SUITE__"
 os.makedirs(WORK, exist_ok=True)
 shutil.copyfile(SUITE + ".py", os.path.join(WORK, SUITE + ".py"))
 sys.path.insert(0, WORK)
 os.chdir(WORK)
-mutants = json.loads(pathlib.Path("/sandbox/__MUTANTS__").read_text())
+mutants = json.loads(pathlib.Path(START, "__MUTANTS__").read_text())
 """
     + ISOLATED_CORE
     + """

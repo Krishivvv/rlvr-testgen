@@ -35,7 +35,7 @@ from rlvr_testgen.eval.harness import select_tasks
 from rlvr_testgen.metrics.mutation import MutantCache, MutationEngine
 from rlvr_testgen.rewards.composite import CompositeReward
 from rlvr_testgen.rewards.config import RewardConfig
-from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
+from rlvr_testgen.sandbox.factory import backend_available, default_backend, make_executor
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -65,8 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=20261026)
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
-    if not daemon_available():
-        print("Docker daemon not reachable.", file=sys.stderr)
+    if not backend_available():
+        print(f"sandbox backend {default_backend()!r} not available.", file=sys.stderr)
         return 1
 
     config = RewardConfig.default()
@@ -85,7 +85,9 @@ def main(argv: list[str] | None = None) -> int:
         cached.append(time.perf_counter() - started)
 
     rows: list[dict[str, float | int | str | None]] = []
-    with SandboxExecutor() as executor, tempfile.TemporaryDirectory() as cache_dir:
+    executor = make_executor()
+    sandbox = executor.isolation_report()
+    with tempfile.TemporaryDirectory() as cache_dir:
         executor.reap_orphans()
         executor.ensure_image()
         reward = CompositeReward(config, executor=executor, cache_dir=cache_dir)
@@ -117,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 if index % 25 == 0:
                     print(f"{phase} {index}/{len(subset)}", flush=True)
+    executor.close()
 
     def column(phase: str, key: str) -> list[float]:
         return [float(r[key]) for r in rows if r["phase"] == phase and r[key] is not None]  # type: ignore[arg-type]
@@ -140,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config_digest": config.digest,
         "config_name": config.name,
+        "sandbox": sandbox,
         "tasks": len(tasks),
         "warm_tasks": min(args.warm, len(tasks)),
         "max_mutants": config.max_mutants,
