@@ -1,0 +1,84 @@
+{
+  "run_id": "b0_zero_shot_pilot-20261026T1800Z-24a6c80a",
+  "created_at": "2026-10-26T18:01:05+00:00",
+  "eval_config": {
+    "name": "b0_zero_shot_pilot",
+    "baseline": "B0",
+    "prompt": "configs/prompts/zero_shot.yaml",
+    "reward": "configs/reward/default.yaml",
+    "splits": [
+      "mbpp",
+      "humaneval",
+      "real"
+    ],
+    "tasks_per_split": 8,
+    "selection_seed": 20261026,
+    "samples_per_task": 5,
+    "pass_threshold": 0.5,
+    "decoding": {
+      "temperature": 0.8,
+      "top_p": 0.95,
+      "max_new_tokens": 512,
+      "seed": 1234,
+      "stop": []
+    },
+    "generator": {
+      "backend": "llama.cpp-server",
+      "base_url": "http://127.0.0.1:8089",
+      "model_path": "../_models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (q4_k_m)"
+    }
+  },
+  "eval_config_digest": "24a6c80a4461c446782f6204e4d0e4ae90cb07ccd6c544c26d5ebbb6b539ca4e",
+  "reward_config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "reward_config_name": "default",
+  "prompt": {
+    "name": "zero_shot",
+    "system": "You are an expert Python engineer who writes thorough pytest unit tests.",
+    "user": "Write pytest unit tests for the function `{function_name}` below.\n\nThe function is already defined and importable by name in the module your tests run in.\nDo not redefine, copy, or mock it. Test its behaviour, including edge cases and error paths.\nReturn only one Python code block.\n\n```python\n{function_code}\n```",
+    "exemplars": []
+  },
+  "prompt_digest": "811b47609eacec787de6c30be732d24d3d4f7ba2d920e5269d1ea2c71683686c",
+  "exemplars": [],
+  "generator": {
+    "backend": "llama.cpp-server",
+    "base_url": "http://127.0.0.1:8089",
+    "model_path": "C:\\Projects\\Project 7th Sem\\_models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+    "server_models": [
+      {
+        "id": "../../_models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+        "aliases": [
+          "../../_models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+        ],
+        "tags": [],
+        "object": "model",
+        "architecture": {
+          "input_modalities": [
+            "text"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        },
+        "created": 1793037665,
+        "owned_by": "llamacpp",
+        "meta": {
+          "vocab_type": 2,
+          "n_vocab": 151936,
+          "n_ctx": 4096,
+          "n_ctx_train": 32768,
+          "n_embd": 1536,
+          "n_params": 1777088000,
+          "size": 1111370240,
+          "ftype": "Q4_K - Medium"
+        }
+      }
+    ],
+    "chat_template_sha256": "4e9918361c284a93880606d182d64da6a9fe97cdc1f5c5a78c1c8840444246fc",
+    "build_info": "b11900-74b104c9b",
+    "model_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"
+  },
+  "git_commit": "5e3333f008f92cb516ffec589c5b7d9f85e7cda7",
+  "git_dirty": false,
+  "lockfile_sha256": "35427c1595d1e1b32b91abf70f105c0c1e7bb11ee93729134d85ac2b2aab2692"
+}

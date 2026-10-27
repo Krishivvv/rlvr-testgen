@@ -593,20 +593,20 @@ def build() -> None:
         ["M8", "Composite reward with per-term breakdown", "Reward", "MET - exact values tested"],
         ["M9", "Reward integrity: adversarial audit", "Reward", "MET - residuals reported"],
         [
-            "M10, M15",
-            "Baselines B0/B1 through one evaluation harness",
+            "M10",
+            "Baselines B0/B1 through one evaluation harness (M10, M15)",
             "Evaluation",
             "PARTIAL - pilot subset",
         ],
         [
-            "M11-14",
-            "SFT, GRPO, checkpointing, monitoring",
+            "M11",
+            "SFT, GRPO, checkpointing, monitoring (M11-M14)",
             "Training",
             "PARTIAL - built, not trained",
         ],
         [
-            "NFR-PF-01",
-            "Reward latency target 2 s median",
+            "PF-01",
+            "Reward latency target 2 s median (NFR-PF-01)",
             "Performance",
             "NOT MET - see latency slide",
         ],
@@ -666,7 +666,7 @@ def build() -> None:
             "container 1": "",
             "container 2": "one container",
             "container 3": "",
-            "3 crossings, ~6.9 s": f"1 crossing, median {container['median']:.1f} s"
+            "3 crossings, ~6.9 s": f"1 crossing, median {cold['median']:.1f} s per reward"
             if container
             else "1 crossing",
         },
@@ -862,7 +862,7 @@ def build() -> None:
         {
             "Our idea: Mutation- plant bugs on purpose": "Our idea: plant bugs on purpose",
             "if n < lo:": "if n < 0:",
-            "    return lo": '    return "negative"',
+            "return lo": 'return "negative"',
             "if n <= lo:": "if n <= 0:",
             "< became <=": "ROR: < became <=",
             "if n < lo + 1:": 'return ""',
@@ -1067,16 +1067,25 @@ def build() -> None:
             row_h=0.36,
         )
     if incidence:
-        common = incidence.get("headline", "")
+        by = incidence["by_baseline"]
+        b0i, b1i = by.get("B0", {}), by.get("B1", {})
         text(
             s_base,
             6.7,
-            1.7 + 0.36 * (len(have) * 3 + 1) + 0.15,
+            4.35,
             5.78,
             1.2,
-            [common],
+            [
+                [("What the base model gets wrong: ", {"bold": True, "color": TEAL})],
+                f"B0 redefines the function under test in {b0i.get('target_mocked_or_redefined', 0):.0%} "
+                f"of samples (its tests then check its own copy) and fails on the correct code in "
+                f"{b0i.get('fails_on_correct_implementation', 0):.0%}. With three examples (B1) "
+                f"redefinition falls to {b1i.get('target_mocked_or_redefined', 0):.0%}, but "
+                f"{b1i.get('fails_on_correct_implementation', 0):.0%} still fail on correct code.",
+            ],
             size=11,
-            color=MUTED,
+            color=INK,
+            spacing=3,
         )
     callout(
         s_base,
@@ -1265,6 +1274,16 @@ def build() -> None:
         ids.remove(element)
     for slide in final_order:
         ids.append(by_part[slide.part])
+
+    # Keep every callout accent bar clear of the footer rule at 6.82 in.
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if (
+                shape.width < Inches(0.1)
+                and shape.top > Inches(5.0)
+                and shape.top + shape.height > Inches(6.72)
+            ):
+                shape.height = Inches(6.72) - shape.top
 
     # Page numbers follow the final order (the title slide has none).
     for number, slide in enumerate(prs.slides, start=1):

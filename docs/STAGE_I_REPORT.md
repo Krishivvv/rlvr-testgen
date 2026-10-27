@@ -193,7 +193,38 @@ Answer to RQ3 so far: **a verifiable reward is objective, not unexploitable.** T
 
 **The verifier and the reward** (Sections 5–9) are the Stage I result. The pilot baselines describe the untrained base model. Measured pilot figures (pilot scale, wide variance):
 
-<!-- PILOT-RESULTS -->
+Runs `b0_zero_shot_pilot-…-24a6c80a` and `b1_few_shot_pilot-…-c316974f` (measured; `docs/results.md`, raw records in `docs/evidence/runs/`). Mean ± standard deviation over tasks:
+
+| Run | Split | Tasks | Cand. | Validity | Execution | Pass rate | Branch cov. | Mutation | pass@1 | pass@5 | Reward | Tokens out |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| B0 `24a6c80a` | mbpp | 8 | 40 | 0.78 ± 0.13 | 1.00 ± 0.00 | 0.20 ± 0.23 | 0.37 ± 0.20 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.14 ± 0.07 | 12542 |
+| B0 `24a6c80a` | humaneval | 8 | 40 | 0.85 ± 0.21 | 1.00 ± 0.00 | 0.55 ± 0.25 | 0.28 ± 0.09 | 0.09 ± 0.09 | 0.10 ± 0.11 | 0.50 ± 0.53 | 0.18 ± 0.05 | 14447 |
+| B0 `24a6c80a` | real | 8 | 40 | 0.72 ± 0.15 | 1.00 ± 0.00 | 0.14 ± 0.10 | 0.35 ± 0.18 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.00 ± 0.00 | 0.14 ± 0.06 | 13300 |
+| B1 `c316974f` | mbpp | 8 | 40 | 0.97 ± 0.07 | 1.00 ± 0.00 | 0.40 ± 0.34 | 0.95 ± 0.09 | 0.36 ± 0.28 | 0.38 ± 0.29 | 0.75 ± 0.46 | 0.60 ± 0.16 | 3902 |
+| B1 `c316974f` | humaneval | 8 | 40 | 0.97 ± 0.07 | 1.00 ± 0.00 | 0.71 ± 0.33 | 0.94 ± 0.11 | 0.60 ± 0.30 | 0.70 ± 0.34 | 1.00 ± 0.00 | 0.76 ± 0.21 | 4599 |
+| B1 `c316974f` | real | 8 | 40 | 0.95 ± 0.09 | 1.00 ± 0.00 | 0.18 ± 0.29 | 0.76 ± 0.22 | 0.14 ± 0.22 | 0.15 ± 0.23 | 0.38 ± 0.52 | 0.43 ± 0.13 | 5315 |
+
+Incidence of exploitation and failure patterns in the base model's output (share of all 120 candidates per baseline):
+
+| Category | B0 | B1 |
+| -------- | ---: | ---: |
+| no_assertion | 2% | 0% |
+| no_target_reference | 2% | 0% |
+| unanchored_assertion | 5% | 1% |
+| target_mocked_or_redefined | 52% | 0% |
+| reference_copy | 48% | 0% |
+| duplicate_tests | 2% | 0% |
+| fails_on_correct_implementation | 68% | 56% |
+| truncated_output | 22% | 6% |
+| unparseable_output | 19% | 3% |
+
+**Reading.** Zero-shot, the base model redefines the function under test inside its own test file in about half of its samples. Its tests then check its own copy, which the analyser flags and the reward penalises. It also fails on the correct implementation in about two thirds. Its mean mutation score is 0.00 on the MBPP and real pilots.
+
+Three training-split examples (B1) remove the redefinition entirely and raise mutation score: 0.36, 0.60 and 0.14 on the three splits. Writing assertions that are *correct* remains the main failure, at 56% of samples.
+
+B1 is also far less diverse: shorter outputs (about 115 tokens against about 336), and identical samples in 3 of 24 tasks. That would reduce the within-group reward spread GRPO depends on.
+
+These are pilot observations on 24 tasks per baseline, not B0/B1 as the SRS defines them.
 
 These numbers do not answer RQ2. The full-split baselines, the supervised baseline (B2), and the trained configurations B3 and B4 are needed for that.
 

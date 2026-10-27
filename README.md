@@ -80,9 +80,9 @@ The reward on its own:
 ```python
 from rlvr_testgen.rewards.composite import CompositeReward
 
-with CompositeReward() as reward:            # configs/reward/default.yaml
+with CompositeReward() as reward:  # configs/reward/default.yaml
     result = reward.score(model_output, function_code=src, function_name="f")
-print(result.summary())                      # every term, raw and weighted, plus the config digest
+print(result.summary())  # every term, raw and weighted, plus the config digest
 ```
 
 Local model setup and the (future) training procedure: [`docs/training_runbook.md`](docs/training_runbook.md).

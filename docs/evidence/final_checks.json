@@ -1,0 +1,8 @@
+{
+  "recorded_at": "2026-10-27T02:13:22+00:00",
+  "tests_passed": "270",
+  "pytest": "270 passed, 0 skipped (RLVR_REQUIRE_DOCKER=1, 10 min 24 s, 27 Oct 2026)",
+  "static": "ruff check clean; ruff format clean; mypy --strict: 0 issues in 36 files",
+  "docker_backed_tests": 60,
+  "note": "Run on commit 6f4e37b plus later documentation-only changes; re-run in the final pass."
+}

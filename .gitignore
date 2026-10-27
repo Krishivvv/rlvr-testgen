@@ -110,3 +110,7 @@ huggingface/
 
 # EXCEPTION: small fixture data used by the test suite must be tracked.
 !tests/fixtures/**/*.jsonl
+
+# Recorded run evidence (summaries, manifests, incidence) is tracked; raw
+# experiment directories stay ignored.
+!docs/evidence/runs/

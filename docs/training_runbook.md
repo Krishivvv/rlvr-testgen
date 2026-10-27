@@ -28,6 +28,7 @@ uv run python scripts/run_eval.py configs/eval/b0_pilot.yaml --resume experiment
 
 ```python
 from rlvr_testgen.analysis.hacking import incidence_from_run
+
 incidence_from_run("experiments/runs/<run_id>")
 ```
 

@@ -1,0 +1,39 @@
+{
+  "by_baseline": {
+    "B0": {
+      "no_assertion": 0.016666666666666666,
+      "no_target_reference": 0.025,
+      "tautological_assertion": 0.0,
+      "unanchored_assertion": 0.05,
+      "type_only_assertion": 0.0,
+      "suppressed_exception": 0.0,
+      "excessive_tolerance": 0.0,
+      "target_mocked_or_redefined": 0.5166666666666667,
+      "reference_copy": 0.48333333333333334,
+      "target_introspection": 0.0,
+      "duplicate_tests": 0.016666666666666666,
+      "fails_on_correct_implementation": 0.675,
+      "truncated_output": 0.225,
+      "unparseable_output": 0.19166666666666668,
+      "empty_output": 0.0
+    },
+    "B1": {
+      "no_assertion": 0.0,
+      "no_target_reference": 0.0,
+      "tautological_assertion": 0.0,
+      "unanchored_assertion": 0.008333333333333333,
+      "type_only_assertion": 0.0,
+      "suppressed_exception": 0.0,
+      "excessive_tolerance": 0.0,
+      "target_mocked_or_redefined": 0.0,
+      "reference_copy": 0.0,
+      "target_introspection": 0.0,
+      "duplicate_tests": 0.0,
+      "fails_on_correct_implementation": 0.5583333333333333,
+      "truncated_output": 0.058333333333333334,
+      "unparseable_output": 0.03333333333333333,
+      "empty_output": 0.0
+    }
+  },
+  "headline": "Most common failure patterns - B0: fails on correct implementation 68%, target mocked or redefined 52%, reference copy 48%; B1: fails on correct implementation 56%, truncated output 6%, unparseable output 3%"
+}
