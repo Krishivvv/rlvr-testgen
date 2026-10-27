@@ -54,9 +54,27 @@ def find_llama() -> tuple[Path, Path]:
                 raise SystemExit("no llama.cpp build under /kaggle/input")
             shutil.copytree(servers[0].parent, target / servers[0].parent.name)
     server = next(target.rglob("llama-server"))
+    _repair_symlinks(server.parent)
     for path in server.parent.iterdir():
         path.chmod(0o755)
     return server, models[0]
+
+
+def _repair_symlinks(directory: Path) -> None:
+    """Kaggle unpacks uploaded archives itself and turns the library symlinks
+    (libX.so.0 -> libX.so.0.7.0) into tiny stub files ("file too short").
+    Re-point every stub at the largest real library sharing its name prefix."""
+    libraries = [p for p in directory.iterdir() if ".so" in p.name and not p.is_symlink()]
+    for stub in libraries:
+        if stub.stat().st_size >= 4096:
+            continue
+        stem = stub.name.split(".so")[0] + ".so"
+        real = [p for p in libraries if p.name.startswith(stem) and p.stat().st_size >= 4096]
+        if real:
+            target = max(real, key=lambda p: p.stat().st_size)
+            stub.unlink()
+            stub.symlink_to(target.name)
+            log(f"relinked {stub.name} -> {target.name}")
 
 
 def start_server(server: Path, model: Path, parallel: int) -> subprocess.Popen[bytes]:

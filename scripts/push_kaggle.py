@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -27,7 +28,7 @@ KERNELS: dict[str, dict[str, object]] = {
     "baselines-smoke": {"task": "baselines", "args": ["--smoke"], "gpu": True},
     "baselines-full": {"task": "baselines", "args": [], "gpu": True},
     "grpo-smoke": {"task": "grpo_smoke", "args": [], "gpu": True},
-    # Needs --task-args CONFIG K/N [--smoke] and a distinct --slug per shard.
+    # Needs --task-args "CONFIG K/N [--smoke]" and a distinct --slug per shard.
     "baselines-cpu": {
         "task": "baselines_cpu",
         "args": [],
@@ -84,12 +85,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resume-from", nargs="*", default=[], help="kernel(s) whose output to attach"
     )
-    parser.add_argument("--task-args", nargs="*", default=[], help="extra task arguments")
+    parser.add_argument(
+        "--task-args", default="", help='extra task arguments, e.g. "b0_full_cpu 0/4"'
+    )
     parser.add_argument("--slug", help="kernel slug (default rlvr-<kernel>)")
     parser.add_argument("--push", action="store_true")
     args = parser.parse_args(argv)
     directory = build(
-        args.kernel, args.out, args.resume_from, task_args=args.task_args, slug=args.slug
+        args.kernel,
+        args.out,
+        args.resume_from,
+        task_args=shlex.split(args.task_args),
+        slug=args.slug,
     )
     print(directory)
     if args.push:
