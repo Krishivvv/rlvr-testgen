@@ -1,0 +1,26 @@
+# B2 SFT CPU SMOKE: first execution of training/sft.py:train_sft on the laptop.
+# Same schema and prompt as sft_b2.yaml; the 0.5B sibling model because 1.5B in
+# fp32 does not fit 8 GB RAM. Machinery evidence only - not a B2 result.
+sft:
+  name: b2_sft_smoke_cpu
+  base_model: Qwen/Qwen2.5-Coder-0.5B-Instruct
+  prompt: configs/prompts/zero_shot.yaml
+  reward: configs/reward/default.yaml
+  min_reward: 0.80
+  precision: auto
+  lora:
+    r: 8
+    lora_alpha: 16
+    lora_dropout: 0.0
+    target_modules: [q_proj, v_proj]
+  training:
+    learning_rate: 2.0e-4
+    num_train_epochs: 1
+    per_device_train_batch_size: 2
+    gradient_accumulation_steps: 1
+    max_seq_length: 1024
+    seed: 1
+  checkpoint_every_steps: 2
+  smoke:
+    examples: 8
+    max_steps: 4

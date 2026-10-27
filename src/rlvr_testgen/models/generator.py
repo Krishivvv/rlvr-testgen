@@ -259,7 +259,7 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id,
             revision=revision,
-            torch_dtype=self.dtype,
+            dtype=self.dtype,
             device_map={"": 0} if cuda else None,
         )
         self.model.eval()

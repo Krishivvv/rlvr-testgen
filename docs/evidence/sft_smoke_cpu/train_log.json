@@ -1,0 +1,56 @@
+{
+  "examples": 8,
+  "global_step": 4,
+  "log_history": [
+    {
+      "loss": 1.1041958332061768,
+      "grad_norm": 1.0992608070373535,
+      "learning_rate": 0.0002,
+      "entropy": 0.6931115388870239,
+      "mean_token_accuracy": 0.7846153974533081,
+      "num_tokens": 461.0,
+      "epoch": 0.25,
+      "step": 1
+    },
+    {
+      "loss": 0.3955945372581482,
+      "grad_norm": 0.8885746002197266,
+      "learning_rate": 0.00015000000000000001,
+      "entropy": 0.18353299796581268,
+      "mean_token_accuracy": 0.9015544056892395,
+      "num_tokens": 1058.0,
+      "epoch": 0.5,
+      "step": 2
+    },
+    {
+      "loss": 1.1028262376785278,
+      "grad_norm": 1.5261964797973633,
+      "learning_rate": 0.0001,
+      "entropy": 0.6380054950714111,
+      "mean_token_accuracy": 0.7272727489471436,
+      "num_tokens": 1387.0,
+      "epoch": 0.75,
+      "step": 3
+    },
+    {
+      "loss": 0.6415832042694092,
+      "grad_norm": 0.6388934850692749,
+      "learning_rate": 5e-05,
+      "entropy": 0.5057980418205261,
+      "mean_token_accuracy": 0.7972350120544434,
+      "num_tokens": 1973.0,
+      "epoch": 1.0,
+      "step": 4
+    },
+    {
+      "train_runtime": 174.717,
+      "train_samples_per_second": 0.046,
+      "train_steps_per_second": 0.023,
+      "total_flos": 5032480527360.0,
+      "train_loss": 0.8110499531030655,
+      "epoch": 1.0,
+      "step": 4
+    }
+  ],
+  "adapters": "C:\\Users\\welcome\\AppData\\Local\\Temp\\scratch\\c--Projects-Project-7th-Sem\\a0a5838b-679e-4349-9c40-200e0f3f0adf\\scratchpad\\sft\\out\\adapters"
+}

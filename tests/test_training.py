@@ -214,3 +214,57 @@ class TestHackingCategories:
         result = incidence(records)
         assert result["splits"]["mbpp"]["candidates"] == 2
         assert result["splits"]["mbpp"]["proportions"]["truncated_output"] == 0.5
+
+
+class TestSFTData:
+    def test_chat_splits_into_prompt_and_completion(self) -> None:
+        from rlvr_testgen.training.sft import to_prompt_completion
+
+        record = {
+            "id": "mbpp/1",
+            "messages": [
+                {"role": "system", "content": "s"},
+                {"role": "user", "content": "u"},
+                {"role": "assistant", "content": "```python\ndef test_x(): ...\n```"},
+            ],
+        }
+        (row,) = to_prompt_completion([record])
+        assert [m["role"] for m in row["prompt"]] == ["system", "user"]
+        assert row["completion"] == [record["messages"][-1]]
+
+    @pytest.mark.parametrize(
+        "messages",
+        [
+            [{"role": "user", "content": "u"}],
+            [{"role": "user", "content": "u"}, {"role": "user", "content": "v"}],
+            [
+                {"role": "user", "content": "u"},
+                {"role": "assistant", "content": "a"},
+                {"role": "assistant", "content": "b"},
+            ],
+        ],
+    )
+    def test_malformed_records_are_rejected(self, messages: list[dict[str, str]]) -> None:
+        from rlvr_testgen.training.sft import SFTDataError, to_prompt_completion
+
+        with pytest.raises(SFTDataError):
+            to_prompt_completion([{"id": "x", "messages": messages}])
+
+    def test_shipped_sft_configs_have_the_trainer_keys(self) -> None:
+        import yaml
+
+        for name in ("sft_b2.yaml", "sft_smoke_cpu.yaml"):
+            sft = yaml.safe_load((REPO / "configs/training" / name).read_text())["sft"]
+            assert {"base_model", "prompt", "lora", "training", "smoke"} <= sft.keys()
+            assert {"learning_rate", "max_seq_length", "seed"} <= sft["training"].keys()
+
+
+def test_warm_start_recognises_an_adapter_directory(tmp_path: Path) -> None:
+    from rlvr_testgen.training.grpo import resolve_warm_start
+
+    assert resolve_warm_start("Qwen/Qwen2.5-Coder-1.5B-Instruct") == (
+        "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        None,
+    )
+    (tmp_path / "adapter_config.json").write_text('{"base_model_name_or_path": "Qwen/base"}')
+    assert resolve_warm_start(str(tmp_path)) == ("Qwen/base", str(tmp_path))

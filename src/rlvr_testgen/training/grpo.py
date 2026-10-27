@@ -15,10 +15,12 @@ FR-GR-12. See ``docs/training_runbook.md``.
 
 from __future__ import annotations
 
+import json
 import math
 import statistics
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from rlvr_testgen.rewards.composite import CompositeReward, RewardResult
@@ -141,6 +143,19 @@ def group_std_mean(rewards: Sequence[float | None], group_size: int) -> float:
     return statistics.fmean(stds) if stds else 0.0
 
 
+def resolve_warm_start(warm_start: str) -> tuple[str, str | None]:
+    """A model id / directory, or a LoRA adapter directory (B2's output).
+
+    Returns ``(base model, adapter directory or None)``. An adapter directory
+    is recognised by its ``adapter_config.json``, which names the base model.
+    """
+    adapter_config = Path(warm_start) / "adapter_config.json"
+    if adapter_config.is_file():
+        base = json.loads(adapter_config.read_text(encoding="utf-8"))["base_model_name_or_path"]
+        return str(base), warm_start
+    return warm_start, None
+
+
 def precision_flags(precision: str, *, cuda: bool, bf16_supported: bool) -> dict[str, bool]:
     """``auto``: bf16 where the GPU has it, fp16 on a T4, full precision on CPU."""
     if precision == "auto":
@@ -195,10 +210,17 @@ def train(
             if cuda
             else torch.float32
         )
-        tokenizer = AutoTokenizer.from_pretrained(model_spec["warm_start"])
+        base, adapters = resolve_warm_start(str(model_spec["warm_start"]))
+        tokenizer = AutoTokenizer.from_pretrained(base)
         model = AutoModelForCausalLM.from_pretrained(
-            model_spec["warm_start"], torch_dtype=dtype, device_map={"": 0} if cuda else None
+            base, dtype=dtype, device_map={"": 0} if cuda else None
         )
+        if adapters is not None:
+            # FR-GR-05: B3 starts from B2. Merge the SFT adapters into the
+            # weights, then train a FRESH LoRA on top for GRPO.
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(model, adapters).merge_and_unload()
         peft_config = LoraConfig(task_type="CAUSAL_LM", **config["lora"])
     else:
         msg = f"unknown training backend {backend!r}"
