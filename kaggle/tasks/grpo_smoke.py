@@ -20,7 +20,8 @@ os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # one GPU: plain python, no 
 
 from common import OUT, REPO, log, save_environment, setup, sh
 
-CONFIG = REPO / "configs" / "training" / "grpo_smoke.yaml"
+# RLVR_GRPO_CONFIG picks another smoke config (e.g. grpo_smoke_cpu.yaml).
+CONFIG = REPO / os.environ.get("RLVR_GRPO_CONFIG", "configs/training/grpo_smoke.yaml")
 RUN = OUT / "grpo_smoke"
 
 
@@ -50,10 +51,16 @@ def _steps(history: list[dict[str, object]]) -> dict[int, dict[str, object]]:
     return {int(str(row["step"])): row for row in history if "loss" in row and "step" in row}
 
 
-def main() -> int:
-    env = setup(["trl", "peft"])
-    env["CUDA_VISIBLE_DEVICES"] = "0"
-    save_environment()
+def main(local: bool = False) -> int:
+    """``local``: run in the current environment (no installs), e.g. the CPU smoke."""
+    if local:
+        src = str(REPO / "src")
+        env = {**os.environ, "PYTHONPATH": src + os.pathsep + os.environ.get("PYTHONPATH", "")}
+        OUT.mkdir(parents=True, exist_ok=True)
+    else:
+        env = setup(["trl", "peft"])
+        env["CUDA_VISIBLE_DEVICES"] = "0"
+        save_environment()
     sh(
         [sys.executable, "-c", "import torch, transformers, trl, peft; "
          "print('torch', torch.__version__, 'transformers', transformers.__version__, "
@@ -110,4 +117,4 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--leg":
         leg(int(sys.argv[2]))
         raise SystemExit(0)
-    raise SystemExit(main())
+    raise SystemExit(main(local="--local" in sys.argv))

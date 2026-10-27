@@ -1,0 +1,39 @@
+# GRPO CPU SMOKE run: the first execution of training/grpo.py:train, on the
+# development laptop (no GPU), via `kaggle/tasks/grpo_smoke.py --local`.
+#
+# Purpose: prove the code path - TRL GRPOTrainer + PEFT LoRA, the composite
+# reward in the Docker sandbox, checkpointing, and RESUME in a fresh process -
+# runs at all. It uses the 0.5B sibling of the project model because 1.5B in
+# fp32 does not fit 8 GB of RAM alongside the sandbox. It is evidence about the
+# MACHINERY ONLY: not about the 1.5B model, and not that anything was learned.
+# The GPU smoke (grpo_smoke.yaml) remains required before any long run.
+smoke: true
+smoke_examples: 8
+backend: peft
+precision: auto        # fp32 on CPU
+model:
+  warm_start: Qwen/Qwen2.5-Coder-0.5B-Instruct
+  max_seq_length: 1024
+  load_in_4bit: false
+lora:
+  r: 8
+  lora_alpha: 16
+  target_modules: [q_proj, v_proj]
+prompt: configs/prompts/zero_shot.yaml
+reward: configs/reward/default.yaml
+train_split: data/processed/mbpp.parquet
+monitor: configs/training/monitor.yaml
+grpo:
+  output_dir: experiments/grpo_smoke_cpu
+  num_generations: 4
+  temperature: 0.8
+  beta: 0.04
+  learning_rate: 5.0e-6
+  max_steps: 2               # first leg; the resume leg continues to resume_to_step
+  per_device_train_batch_size: 4
+  max_completion_length: 160
+  save_steps: 1
+  logging_steps: 1
+  report_to: none
+  seed: 1
+resume_to_step: 3

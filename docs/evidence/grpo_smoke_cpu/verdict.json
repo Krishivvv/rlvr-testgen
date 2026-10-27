@@ -1,0 +1,31 @@
+{
+  "leg1_exit": 0,
+  "leg2_exit": 0,
+  "checkpoints": [
+    "checkpoint-1",
+    "checkpoint-2",
+    "checkpoint-3"
+  ],
+  "leg1_final_step": 2,
+  "leg2_final_step": 3,
+  "leg2_new_steps": [
+    3
+  ],
+  "restored_history_matches_leg1": true,
+  "resume_verified": true,
+  "measurement_failures": [
+    0,
+    0
+  ],
+  "sandbox": {
+    "backend": "docker",
+    "degraded": false,
+    "network_isolated": true,
+    "filesystem": "read-only root, tmpfs /tmp, per-container volume",
+    "memory_limit": "512m",
+    "pids_limit": 64,
+    "nofile_limit": 256,
+    "user": "sandbox"
+  },
+  "note": "smoke run: evidence the loop and resume work, NOT that the model learned"
+}

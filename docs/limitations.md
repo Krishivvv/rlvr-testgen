@@ -43,3 +43,13 @@ This page lists every known way the results of this project could mislead. Each 
 1. **Windows host, Docker Desktop on WSL2.** Container lifecycle cost is higher than on native Linux. All latency figures are for this laptop (`docs/reward_performance.md`).
 2. **CI has been written but not observed running on GitHub** (see the execution log in the progress report).
 3. **Reward weights, the audit floor and the monitor thresholds are provisional.** None has been tuned against data.
+4. **Hosted runs use degraded isolation (SRS A1, ADR-007).** Kaggle and Colab have no Docker, so anything scored there uses the process sandbox. On Kaggle:
+   - **The network is not isolated**, because the host refuses a private namespace.
+   - **World-readable host files stay readable**, because there is no separate file system.
+
+   Every such record says `sandbox_backend: process`, and every manifest carries the isolation report. Evidence that this does not change what is measured:
+   - the full sandbox, metric, reward and audit suites pass on this backend on Kaggle (214 passed);
+   - re-scoring the same six Kaggle-generated completions under Docker gave identical records.
+
+   That is a small sample, not a proof of equivalence.
+5. **Kaggle GPU and internet are unavailable on this account** until it is phone-verified, and phone verification is something only the account owner can do. Full-split baselines therefore run on free CPU kernels with llama.cpp. Kaggle allows at most five concurrent CPU sessions, so the runs are sharded and merged (`scripts/merge_shards.py`). B2, B3 and B4 need the GPU and have not run.
