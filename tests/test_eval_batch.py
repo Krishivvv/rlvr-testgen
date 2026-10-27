@@ -261,3 +261,41 @@ def test_llama_batch_uses_the_interactive_seeds(monkeypatch: pytest.MonkeyPatch)
     )
     assert [[s["text"] for s in row] for row in out] == [["a", "a"], ["b", "b"]]
     assert [[s["sample_seed"] for s in row] for row in out] == [[100, 101], [100, 101]]
+
+
+@pytest.mark.docker
+@requires_sandbox
+def test_scoring_pool_matches_sequential_scoring() -> None:
+    """Parallel spawned workers give exactly the sequential rewards, in order."""
+    code = example("mbpp/1").reference_solution
+    jobs = [(GOOD, code, "sign_label"), (HOLLOW, code, "sign_label"), (GOOD, code, "sign_label")]
+    reward_path = str(REPO / "configs/reward/default.yaml")
+    with batch.ScoringPool(reward_path, 2, log=lambda _: None) as pool:
+        parallel = [r.to_dict() for r in pool.score(jobs)]
+    with CompositeReward(RewardConfig.from_yaml(reward_path)) as reward:
+        sequential = [
+            reward.score(t, function_code=c, function_name=n).to_dict() for t, c, n in jobs
+        ]
+    for got, want in zip(parallel, sequential, strict=True):
+        for key in ("reward", "short_circuit_stage", "execution", "coverage"):
+            assert got[key] == want[key], key
+        assert got["mutation"]["score"] == want["mutation"]["score"]
+
+
+def test_grpo_reward_fn_uses_the_pool_in_order() -> None:
+    from rlvr_testgen.training.grpo import make_trl_reward_fn
+
+    class Result:
+        def __init__(self, value: float) -> None:
+            self.reward, self.measurement_failed, self.components = value, False, ()
+            self.short_circuit_stage = None
+
+    class FakePool:
+        def score(self, jobs: list[tuple[str, str, str]]) -> list[Result]:
+            return [Result(float(len(text))) for text, _, _ in jobs]
+
+    fn = make_trl_reward_fn(None, pool=FakePool())  # type: ignore[arg-type]
+    scores = fn(
+        ["p", "p", "q"], ["a", "bbb", "cc"], function_code=["f"] * 3, function_name=["g"] * 3
+    )
+    assert scores == [1.0, 3.0, 2.0]

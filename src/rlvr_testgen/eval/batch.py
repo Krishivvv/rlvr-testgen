@@ -22,11 +22,12 @@ running as root (Colab, Kaggle).
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import Future, ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -171,18 +172,81 @@ def _init_worker(reward_path: str, user: str | None, cache_dir: str | None) -> N
     )
 
 
+def _score_text(job: tuple[str, str, str]) -> Any:
+    text, function_code, function_name = job
+    return _WORKER["reward"].score(text, function_code=function_code, function_name=function_name)
+
+
 def _score_one(job: tuple[dict[str, Any], str, str]) -> dict[str, Any]:
     row, function_code, function_name = job
     started = time.perf_counter()
-    result = _WORKER["reward"].score(
-        row["generation"]["text"], function_code=function_code, function_name=function_name
-    )
+    result = _score_text((row["generation"]["text"], function_code, function_name))
     return {
         **{k: row[k] for k in ("split", "task_id", "sample")},
         "generation": row["generation"],
         "reward": result.to_dict(),
         "scoring_seconds": time.perf_counter() - started,
     }
+
+
+class ScoringPool:
+    """Parallel composite-reward scoring in SPAWNED single-worker processes.
+
+    One process per sandbox user, so each user's processes stay inside one
+    worker and a sweep never reaches another worker's run. Spawned, not
+    forked: the caller may be multi-threaded (a torch training process), and
+    the process sandbox's ``preexec_fn`` is unsafe in a forked copy of one.
+    Used by evaluation (:func:`score_all`) and by GRPO's reward function.
+    """
+
+    def __init__(
+        self,
+        reward_path: str,
+        workers: int,
+        *,
+        cache_dir: str | None = None,
+        log: Callable[[str], None] = print,
+    ) -> None:
+        users = ensure_sandbox_users(workers)
+        if users:
+            log(f"sandbox users: {', '.join(users)}")
+        if _shares_sweep_user(len(users), workers):
+            # As root, the process sandbox sweeps every process of its user
+            # after a run; workers sharing one user would kill each other's runs.
+            log(f"only {len(users)} sandbox users could be created: using fewer workers")
+            workers = max(1, len(users))
+        context = multiprocessing.get_context("spawn")
+        self.pools = [
+            ProcessPoolExecutor(
+                max_workers=1,
+                mp_context=context,
+                initializer=_init_worker,
+                initargs=(reward_path, users[i] if i < len(users) else None, cache_dir),
+            )
+            for i in range(max(1, workers))
+        ]
+
+    @property
+    def workers(self) -> int:
+        return len(self.pools)
+
+    def submit(self, index: int, function: Callable[[Any], Any], job: Any) -> Future[Any]:
+        return self.pools[index % len(self.pools)].submit(function, job)
+
+    def score(self, jobs: Sequence[tuple[str, str, str]]) -> list[Any]:
+        """``(text, function_code, function_name)`` -> RewardResult, in order."""
+        futures = [self.submit(i, _score_text, job) for i, job in enumerate(jobs)]
+        return [future.result() for future in futures]
+
+    def close(self) -> None:
+        for pool in self.pools:
+            pool.shutdown(wait=True, cancel_futures=True)
+
+    def __enter__(self) -> ScoringPool:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
 
 
 def score_all(
@@ -205,37 +269,18 @@ def score_all(
         if (row["split"], row["task_id"], row["sample"]) not in done
     ]
     log(f"scoring: {len(jobs)} of {len(generations)} completions remaining, {workers} workers")
-    users = ensure_sandbox_users(workers)
-    if users:
-        log(f"sandbox users: {', '.join(users)}")
-    if _shares_sweep_user(len(users), workers):
-        # As root, the process sandbox sweeps every process of its user after a
-        # run; workers sharing one user would kill each other's measurements.
-        log(f"only {len(users)} sandbox users could be created: scoring with fewer workers")
-        workers = max(1, len(users))
     scored = 0
-    with path.open("a", encoding="utf-8") as sink:
-        # One single-worker pool per sandbox user keeps each user's processes
-        # inside one worker, so a sweep never reaches another worker's run.
-        pools = [
-            ProcessPoolExecutor(
-                max_workers=1,
-                initializer=_init_worker,
-                initargs=(reward_path, users[i] if i < len(users) else None, cache_dir),
-            )
-            for i in range(max(1, workers))
-        ]
-        try:
-            futures = [pools[i % len(pools)].submit(_score_one, job) for i, job in enumerate(jobs)]
-            for future in as_completed(futures):
-                record = future.result()
-                record["run_id"] = run_id
-                sink.write(json.dumps(record) + "\n")
-                sink.flush()
-                scored += 1
-                if scored % 50 == 0:
-                    log(f"  scored {scored}/{len(jobs)}")
-        finally:
-            for pool in pools:
-                pool.shutdown(wait=True, cancel_futures=True)
+    with (
+        path.open("a", encoding="utf-8") as sink,
+        ScoringPool(reward_path, workers, cache_dir=cache_dir, log=log) as pool,
+    ):
+        futures = [pool.submit(i, _score_one, job) for i, job in enumerate(jobs)]
+        for future in as_completed(futures):
+            record = future.result()
+            record["run_id"] = run_id
+            sink.write(json.dumps(record) + "\n")
+            sink.flush()
+            scored += 1
+            if scored % 50 == 0:
+                log(f"  scored {scored}/{len(jobs)}")
     return scored

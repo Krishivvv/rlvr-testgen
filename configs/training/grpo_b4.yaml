@@ -3,6 +3,8 @@
 # same seed, step budget, group size, decoding and data order.
 smoke: true
 smoke_examples: 20
+backend: peft          # TRL + PEFT; load_in_4bit below applies only to backend: unsloth
+precision: auto        # bf16 where supported, fp16 on a T4
 model:
   warm_start: experiments/b2_sft/adapters
   max_seq_length: 2048
@@ -13,6 +15,7 @@ lora:
   target_modules: [q_proj, k_proj, v_proj, o_proj]
 prompt: configs/prompts/zero_shot.yaml
 reward: configs/reward/coverage_ablation.yaml
+reward_workers: 4           # parallel scoring processes (one sandbox user each on Kaggle/Colab)
 train_split: data/processed/mbpp.parquet
 monitor: configs/training/monitor.yaml
 grpo:

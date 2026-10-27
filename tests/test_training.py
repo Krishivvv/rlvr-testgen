@@ -268,3 +268,27 @@ def test_warm_start_recognises_an_adapter_directory(tmp_path: Path) -> None:
     )
     (tmp_path / "adapter_config.json").write_text('{"base_model_name_or_path": "Qwen/base"}')
     assert resolve_warm_start(str(tmp_path)) == ("Qwen/base", str(tmp_path))
+
+
+def test_reward_log_batches_are_the_monitor_inputs() -> None:
+    from rlvr_testgen.training.grpo import RewardLog
+
+    class Component:
+        def __init__(self, raw: float) -> None:
+            self.name, self.raw = "mutation_score", raw
+
+    class Result:
+        def __init__(self, mutation: float) -> None:
+            self.components = (Component(mutation),)
+
+    log = RewardLog()
+    log.record_batch(
+        ["p", "p", "q", "q"],
+        [1.0, 0.0, 0.5, None],
+        [Result(1.0), Result(0.0), Result(0.5), Result(0.0)],  # type: ignore[list-item]
+    )
+    (row,) = log.batches
+    assert row["reward_mean"] == pytest.approx(0.5)
+    assert row["group_std_mean"] == pytest.approx(0.5)  # only group p has two measured
+    assert row["mutation_mean"] == pytest.approx(0.375)
+    StepMetrics.from_mapping({"step": 1, **row})  # the monitor accepts it

@@ -36,12 +36,38 @@ class RewardLog:
     components: dict[str, list[float]] = field(default_factory=dict)
     measurement_failures: int = 0
     stages: dict[str, int] = field(default_factory=dict)
+    #: One row per reward call (one generation batch): the monitor's input.
+    batches: list[dict[str, float]] = field(default_factory=list)
 
     def record(self, result: RewardResult) -> None:
         for component in result.components:
             self.components.setdefault(component.name, []).append(component.raw)
         stage = result.short_circuit_stage or "full"
         self.stages[stage] = self.stages.get(stage, 0) + 1
+
+    def record_batch(
+        self,
+        prompts: Sequence[str],
+        scores: Sequence[float | None],
+        results: Sequence[RewardResult],
+    ) -> None:
+        """SRS M14 inputs for one batch: mean reward, mean WITHIN-GROUP reward
+        standard deviation (groups = completions of the same prompt), and the
+        mean raw mutation-score component."""
+        groups: dict[str, list[float]] = {}
+        for prompt, score in zip(prompts, scores, strict=True):
+            if score is not None:
+                groups.setdefault(prompt, []).append(score)
+        stds = [statistics.pstdev(g) for g in groups.values() if len(g) > 1]
+        measured = [s for s in scores if s is not None]
+        mutation = [c.raw for r in results for c in r.components if c.name == "mutation_score"]
+        self.batches.append(
+            {
+                "reward_mean": statistics.fmean(measured) if measured else 0.0,
+                "group_std_mean": statistics.fmean(stds) if stds else 0.0,
+                "mutation_mean": statistics.fmean(mutation) if mutation else 0.0,
+            }
+        )
 
     def summary(self) -> dict[str, float]:
         valid = [r for r in self.rewards if r is not None]
@@ -60,6 +86,7 @@ def make_trl_reward_fn(
     log: RewardLog | None = None,
     on_result: Callable[[str, str, RewardResult], None] | None = None,
     neutralise_failures: bool = False,
+    pool: Any = None,
 ) -> RewardFn:
     """Adapt :class:`CompositeReward` to TRL's ``reward_funcs`` signature.
 
@@ -74,6 +101,9 @@ def make_trl_reward_fn(
     training, ``neutralise_failures=True`` replaces each failure with the mean
     of the MEASURED rewards for the same prompt, which gives that sample zero
     advantage within its GRPO group: nothing is learned from it either way.
+
+    ``pool`` (an :class:`rlvr_testgen.eval.batch.ScoringPool`) scores the
+    batch's completions in parallel worker processes instead of one by one.
     """
 
     def reward_fn(
@@ -83,12 +113,14 @@ def make_trl_reward_fn(
         function_name: Sequence[str],
         **_: Any,
     ) -> list[float | None]:
+        texts = [_completion_text(c) for c in completions]
+        jobs = list(zip(texts, function_code, function_name, strict=True))
+        if pool is not None:
+            results = pool.score(jobs)
+        else:
+            results = [reward.score(t, function_code=c, function_name=n) for t, c, n in jobs]
         scores: list[float | None] = []
-        for prompt, completion, code, name in zip(
-            prompts, completions, function_code, function_name, strict=True
-        ):
-            text = _completion_text(completion)
-            result = reward.score(text, function_code=code, function_name=name)
+        for prompt, text, result in zip(prompts, texts, results, strict=True):
             value: float | None = None if result.measurement_failed else result.reward
             if log is not None:
                 log.rewards.append(value)
@@ -98,6 +130,8 @@ def make_trl_reward_fn(
             if on_result is not None:
                 on_result(str(prompt), text, result)
             scores.append(value)
+        if log is not None:
+            log.record_batch([str(p) for p in prompts], scores, results)
         if neutralise_failures:
             return list(neutralised([str(p) for p in prompts], scores))
         return scores
@@ -143,6 +177,34 @@ def group_std_mean(rewards: Sequence[float | None], group_size: int) -> float:
     return statistics.fmean(stds) if stds else 0.0
 
 
+def deadline_reached(started: float, now: float, budget_s: float) -> bool:
+    return now - started >= budget_s
+
+
+def deadline_callback(budget_s: float) -> Any:  # pragma: no cover - needs transformers
+    """Stop cleanly - with a checkpoint - before a hosted session is killed.
+
+    A Kaggle session ends at 12 h; a run killed mid-step loses everything since
+    the last ``save_steps``. At the budget, training stops after the current
+    step and saves, so the next session resumes from exactly there.
+    """
+    import time
+
+    from transformers import TrainerCallback
+
+    class Deadline(TrainerCallback):  # type: ignore[misc]
+        def __init__(self) -> None:
+            self.started = time.monotonic()
+
+        def on_step_end(self, args: Any, state: Any, control: Any, **kwargs: Any) -> Any:
+            if deadline_reached(self.started, time.monotonic(), budget_s):
+                control.should_save = True
+                control.should_training_stop = True
+            return control
+
+    return Deadline()
+
+
 def resolve_warm_start(warm_start: str) -> tuple[str, str | None]:
     """A model id / directory, or a LoRA adapter directory (B2's output).
 
@@ -172,6 +234,8 @@ def train(
     output_dir: str | None = None,
     max_steps: int | None = None,
     resume_from_checkpoint: str | bool | None = None,
+    seed: int | None = None,
+    time_budget_s: float | None = None,
 ) -> dict[str, Any]:  # pragma: no cover - requires a GPU and `train` extras
     """Run GRPO with TRL (``backend: peft``, default) or Unsloth + TRL.
 
@@ -252,15 +316,26 @@ def train(
         grpo_args["output_dir"] = output_dir
     if max_steps is not None:
         grpo_args["max_steps"] = max_steps
+    if seed is not None:  # FR-EV-05: one run per seed, everything else identical
+        grpo_args["seed"] = seed
     reward_log = RewardLog()
     reward = CompositeReward(RewardConfig.from_yaml(config["reward"]))
+    workers = int(config.get("reward_workers", 1))
+    pool = None
+    if workers > 1:
+        from rlvr_testgen.eval.batch import ScoringPool
+
+        pool = ScoringPool(str(config["reward"]), workers)
     trainer = GRPOTrainer(
         model=model,
         processing_class=tokenizer,
-        reward_funcs=[make_trl_reward_fn(reward, log=reward_log, neutralise_failures=True)],
+        reward_funcs=[
+            make_trl_reward_fn(reward, log=reward_log, neutralise_failures=True, pool=pool)
+        ],
         args=GRPOConfig(**grpo_args),
         train_dataset=dataset,
         peft_config=peft_config,
+        callbacks=[deadline_callback(time_budget_s)] if time_budget_s else None,
     )
     try:
         trainer.train(
@@ -271,11 +346,14 @@ def train(
         sandbox = reward.executor.isolation_report()
     finally:
         reward.close()
+        if pool is not None:
+            pool.close()
     return {
         "global_step": int(trainer.state.global_step),
         "log_history": list(trainer.state.log_history),
         "reward_summary": reward_log.summary(),
         "rewards_scored": len(reward_log.rewards),
+        "reward_batches": reward_log.batches,
         "measurement_failures": reward_log.measurement_failures,
         "sandbox": sandbox,
     }

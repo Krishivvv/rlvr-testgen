@@ -45,8 +45,18 @@ Neither host has Docker. Every run there scores with the **process sandbox** (AD
    kaggle kernels output krishivvv/rlvr-<name> -p <local dir>
    ```
    A baselines session that runs out of time keeps what it finished. Re-push with `--resume-from krishivvv/rlvr-baselines-full` to attach the previous output and continue.
-3. **Colab:** `notebooks/colab_runs.ipynb` runs the same task scripts. Upload the archive from step 1.
-4. **Batched evaluation** (`scripts/run_eval_batch.py`) is the GPU path. Phase 1 generates many prompts per batch; phase 2 scores in parallel with one sandbox user per worker. It writes the same records as `run_eval.py`. The phases can run on different hosts: generate on the GPU, then score with Docker on the laptop using `--phase score`.
+3. **Training on the GPU**, in this order. Each push needs a phone-verified Kaggle account; on an unverified account the tasks refuse to run on CPU.
+   ```bash
+   python scripts/push_kaggle.py grpo-smoke --push                     # smoke + verified resume
+   python scripts/push_kaggle.py sft-b2 --push                         # B2: SFT dataset, then adapters
+   python scripts/push_kaggle.py grpo-train --task-args "grpo_b3 --seed 1"        --slug rlvr-b3-seed1 --resume-from krishivvv/rlvr-sft-b2 --push
+   python scripts/push_kaggle.py grpo-train --task-args "grpo_b4 --seed 1"        --slug rlvr-b4-seed1 --resume-from krishivvv/rlvr-sft-b2 --push
+   ```
+   - GRPO stops itself, with a checkpoint, at a 10.5-hour session budget. To continue, re-push with `--resume-from krishivvv/rlvr-sft-b2 krishivvv/rlvr-b3-seed1`.
+   - Monitor alerts are saved as `alerts.json` next to the run.
+   - Repeat with seeds 2 and 3 (FR-EV-05).
+4. **Colab:** `notebooks/colab_runs.ipynb` runs the same task scripts. Upload the archive from step 1.
+5. **Batched evaluation** (`scripts/run_eval_batch.py`) is the GPU path. Phase 1 generates many prompts per batch; phase 2 scores in parallel with one sandbox user per worker. It writes the same records as `run_eval.py`. The phases can run on different hosts: generate on the GPU, then score with Docker on the laptop using `--phase score`.
 
 ## 3. Reward-hacking incidence of a run
 

@@ -28,6 +28,10 @@ KERNELS: dict[str, dict[str, object]] = {
     "baselines-smoke": {"task": "baselines", "args": ["--smoke"], "gpu": True},
     "baselines-full": {"task": "baselines", "args": [], "gpu": True},
     "grpo-smoke": {"task": "grpo_smoke", "args": [], "gpu": True},
+    "sft-b2": {"task": "sft_b2", "args": [], "gpu": True},
+    # Needs --task-args "grpo_b3|grpo_b4 [--seed N]" and --resume-from the B2 kernel
+    # (and, to continue, this kernel's own previous output).
+    "grpo-train": {"task": "grpo_train", "args": [], "gpu": True},
     # Needs --task-args "CONFIG K/N [--smoke]" and a distinct --slug per shard.
     "baselines-cpu": {
         "task": "baselines_cpu",
