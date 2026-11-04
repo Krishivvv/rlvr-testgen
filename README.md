@@ -21,8 +21,8 @@ Measured here ([`docs/anchoring_experiment.md`](docs/anchoring_experiment.md)):
 
 ## Research questions
 
-1. Does a mutation-anchored reward beat a coverage-only reward at matched compute? *Tested with B3 vs B4; see [`results_training.md`](docs/results_training.md). No detectable difference at the planned learning rate, where the policy barely moved.*
-2. Does RL beat zero-shot, few-shot and supervised fine-tuning at a matched inference budget? *Fine-tuning (B2) beat prompting; RL on top added little. See [`results_training.md`](docs/results_training.md).*
+1. Does a mutation-anchored reward beat a coverage-only reward at matched compute? *Tested with B3 vs B4; see [`results_training.md`](docs/results_training.md). **No detectable advantage for the mutation reward**, at either learning rate. Few seeds; the higher rate was a post-hoc change.*
+2. Does RL beat zero-shot, few-shot and supervised fine-tuning at a matched inference budget? *Fine-tuning (B2) beat prompting. RL improved on B2 on HumanEval at the higher learning rate, and barely moved at the planned one.*
 3. How, and how often, is a verifiable reward exploited? *Adversarial audit of 15 attacks, with residuals found.*
 4. Do improvements transfer to real code outside the benchmarks? *A 47-function out-of-distribution split is built; review pending.*
 

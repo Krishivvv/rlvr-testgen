@@ -187,7 +187,7 @@ ATTEMPTS = [
     (
         "Kaggle GPU",
         "rlvr-b3b4-seed2",
-        "See results",
+        "Done",
         "Second seed at 5e-6. A 75-minute delay: the laptop slept on battery and paused the queue.",
     ),
     (
@@ -199,8 +199,26 @@ ATTEMPTS = [
     (
         "Kaggle GPU",
         "rlvr-b3b4-lr5e5-s1",
-        "See results",
-        "B3 and B4 at 10x the learning rate. Post-hoc, disclosed.",
+        "Done",
+        "B3 and B4 at 10x the learning rate, 500 steps each. KL about 1e-2; the policy moved. Post-hoc, disclosed.",
+    ),
+    (
+        "Kaggle GPU",
+        "rlvr-eval-b3b4-s2",
+        "Done",
+        "Seed 2 at 5e-6 on held-out splits: again indistinguishable from B2 and from each other.",
+    ),
+    (
+        "Kaggle GPU",
+        "rlvr-eval-lr5e5-s1",
+        "Done",
+        "B3+ 0.610 and B4+ 0.606 on HumanEval, against B2 0.556. B3+ vs B4+ not separated.",
+    ),
+    (
+        "Kaggle GPU",
+        "rlvr-b3b4-lr5e5-s2",
+        "In progress at time of writing",
+        "Second seed at 5e-5. Not part of any reported result unless the results file lists it.",
     ),
     ("Recheck", None, None, None),
     ("Laptop", "scripts/audit_runs.py over all evaluation runs", "Done", "See the table below."),

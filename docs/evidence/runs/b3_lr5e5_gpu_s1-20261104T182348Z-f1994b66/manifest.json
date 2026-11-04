@@ -1,0 +1,103 @@
+{
+  "run_id": "b3_lr5e5_gpu_s1-20261104T182348Z-f1994b66",
+  "created_at": "2026-11-04T18:24:44+00:00",
+  "eval_config": {
+    "name": "b3_lr5e5_gpu_s1",
+    "baseline": "B3+",
+    "prompt": "configs/prompts/zero_shot.yaml",
+    "reward": "configs/reward/default.yaml",
+    "splits": [
+      "real",
+      "humaneval"
+    ],
+    "tasks_per_split": null,
+    "selection_seed": 20261026,
+    "samples_per_task": 5,
+    "pass_threshold": 0.5,
+    "decoding": {
+      "temperature": 0.8,
+      "top_p": 0.95,
+      "max_new_tokens": 512,
+      "seed": 1234,
+      "stop": []
+    },
+    "generator": {
+      "backend": "transformers",
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "adapters": [
+        "experiments/b2_sft/adapters",
+        "experiments/b3_grpo_lr5e5-seed1/adapters"
+      ]
+    }
+  },
+  "eval_config_digest": "f1994b662b7f79e5a93b3927d032a2e5efb88ca1fd8edff96e792a725644bdb8",
+  "reward_config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "reward_config_name": "default",
+  "prompt": {
+    "name": "zero_shot",
+    "system": "You are an expert Python engineer who writes thorough pytest unit tests.",
+    "user": "Write pytest unit tests for the function `{function_name}` below.\n\nThe function is already defined and importable by name in the module your tests run in.\nDo not redefine, copy, or mock it. Test its behaviour, including edge cases and error paths.\nReturn only one Python code block.\n\n```python\n{function_code}\n```",
+    "exemplars": []
+  },
+  "prompt_digest": "811b47609eacec787de6c30be732d24d3d4f7ba2d920e5269d1ea2c71683686c",
+  "exemplars": [],
+  "generator": {
+    "backend": "transformers",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "revision": null,
+    "source": {
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "loaded_from": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "weights_sha256": null
+    },
+    "adapters": [
+      "/tmp/rlvr-testgen/experiments/b2_sft/adapters",
+      "/tmp/rlvr-testgen/experiments/b3_grpo_lr5e5-seed1/adapters"
+    ],
+    "adapters_sha256": [
+      "7979a31b90b167481978e9a0c809187b602797fec14e2b64b1359ebb7bced101",
+      "12efe4e0e202526ce96ce058cf472620e41d77a00d3d5b2ddb82bb81e5c399a1"
+    ],
+    "dtype": "torch.float16",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "path": "eval.batch"
+  },
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "git_commit": "0ae39b53c31e618459f4c7f81f46634fe4f8dd5d",
+  "git_dirty": false,
+  "lockfile_sha256": "35427c1595d1e1b32b91abf70f105c0c1e7bb11ee93729134d85ac2b2aab2692",
+  "shard": null,
+  "scoring_sessions": [
+    {
+      "started_at": "2026-11-04T18:34:20+00:00",
+      "workers": 4,
+      "sandbox": {
+        "backend": "process",
+        "degraded": true,
+        "platform": "linux",
+        "network_isolated": false,
+        "runs_as_unprivileged_user": true,
+        "user": "nobody",
+        "process_limit_enforced": true,
+        "memory_limit_mb": 1024,
+        "nofile_limit": 256,
+        "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+        "kill_scope": "uid",
+        "python": "/tmp/rlvr-sandbox-venv/bin/python"
+      }
+    }
+  ]
+}

@@ -16,7 +16,9 @@ with every seed listed below (FR-EV-05, FR-EV-06).
 | B1 | 1 | 164 | 0.469 | 0.515 | 0.738 | 0.949 | 0.570 | 0.988 | 0.686 | 89500 |
 | B2 | 1 | 164 | 0.556 | 0.624 | 0.799 | 0.944 | 0.674 | 0.994 | 0.743 | 68562 |
 | B3 | 2 | 164 | 0.561 ± 0.001 | 0.630 ± 0.001 | 0.796 ± 0.004 | 0.943 ± 0.000 | 0.677 ± 0.002 | 0.993 ± 0.000 | 0.746 ± 0.001 | 68601 |
+| B3+ | 1 | 164 | 0.610 | 0.682 | 0.823 | 0.947 | 0.739 | 0.995 | 0.779 | 67795 |
 | B4 | 2 | 164 | 0.563 ± 0.001 | 0.632 ± 0.002 | 0.799 ± 0.009 | 0.944 ± 0.000 | 0.680 ± 0.002 | 0.995 ± 0.001 | 0.747 ± 0.001 | 68467 |
+| B4+ | 1 | 164 | 0.606 | 0.679 | 0.817 | 0.948 | 0.733 | 0.995 | 0.776 | 68047 |
 
 ## real
 
@@ -26,7 +28,9 @@ with every seed listed below (FR-EV-05, FR-EV-06).
 | B1 | 1 | 47 | 0.171 | 0.191 | 0.404 | 0.666 | 0.210 | 0.966 | 0.431 | 31698 |
 | B2 | 1 | 47 | 0.204 | 0.217 | 0.468 | 0.653 | 0.283 | 0.979 | 0.463 | 20246 |
 | B3 | 2 | 47 | 0.190 ± 0.007 | 0.202 ± 0.009 | 0.457 ± 0.015 | 0.649 ± 0.001 | 0.267 ± 0.006 | 0.974 ± 0.000 | 0.453 ± 0.004 | 20122 |
+| B3+ | 1 | 47 | 0.224 | 0.243 | 0.489 | 0.661 | 0.316 | 0.991 | 0.483 | 19662 |
 | B4 | 2 | 47 | 0.190 ± 0.001 | 0.202 ± 0.003 | 0.468 ± 0.000 | 0.654 ± 0.004 | 0.267 ± 0.000 | 0.974 ± 0.000 | 0.454 ± 0.000 | 20102 |
+| B4+ | 1 | 47 | 0.238 | 0.260 | 0.511 | 0.652 | 0.335 | 0.979 | 0.485 | 19656 |
 
 ## Per-seed mutation score
 
@@ -40,8 +44,12 @@ with every seed listed below (FR-EV-05, FR-EV-06).
 | B2 | real | 0.204 |
 | B3 | humaneval | 0.560, 0.562 |
 | B3 | real | 0.185, 0.196 |
+| B3+ | humaneval | 0.610 |
+| B3+ | real | 0.224 |
 | B4 | humaneval | 0.561, 0.564 |
 | B4 | real | 0.191, 0.190 |
+| B4+ | humaneval | 0.606 |
+| B4+ | real | 0.238 |
 
 ## Paired differences (bootstrap over tasks, 95% interval)
 
@@ -71,22 +79,34 @@ with every seed listed below (FR-EV-05, FR-EV-06).
 | B1 - B0 | mutation_score | real | 47 | +0.145 | [+0.087, +0.209] |
 | B1 - B0 | branch_coverage | humaneval | 164 | +0.281 | [+0.246, +0.317] |
 | B1 - B0 | branch_coverage | real | 47 | +0.156 | [+0.096, +0.218] |
+| B3+ - B4+ | mutation_score | humaneval | 164 | +0.004 | [-0.014, +0.023] |
+| B3+ - B4+ | mutation_score | real | 47 | -0.014 | [-0.048, +0.019] |
+| B3+ - B4+ | branch_coverage | humaneval | 164 | -0.002 | [-0.006, +0.003] |
+| B3+ - B4+ | branch_coverage | real | 47 | +0.009 | [-0.011, +0.031] |
+| B3+ - B2 | mutation_score | humaneval | 164 | +0.055 | [+0.035, +0.076] |
+| B3+ - B2 | mutation_score | real | 47 | +0.020 | [-0.018, +0.059] |
+| B3+ - B2 | branch_coverage | humaneval | 164 | +0.003 | [-0.003, +0.009] |
+| B3+ - B2 | branch_coverage | real | 47 | +0.008 | [-0.015, +0.030] |
+| B4+ - B2 | mutation_score | humaneval | 164 | +0.050 | [+0.032, +0.068] |
+| B4+ - B2 | mutation_score | real | 47 | +0.034 | [+0.002, +0.068] |
+| B4+ - B2 | branch_coverage | humaneval | 164 | +0.005 | [-0.001, +0.011] |
+| B4+ - B2 | branch_coverage | real | 47 | -0.002 | [-0.032, +0.028] |
 
 ## Exploitation-pattern incidence (RQ3)
 
-| Category | B0 | B1 | B2 | B3 | B4 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| no_assertion | 0% | 0% | 0% | 0% | 0% |
-| no_target_reference | 0% | 0% | 0% | 0% | 0% |
-| tautological_assertion | 0% | 0% | 0% | 0% | 0% |
-| unanchored_assertion | 5% | 2% | 0% | 0% | 0% |
-| type_only_assertion | 0% | 0% | 0% | 0% | 0% |
-| target_mocked_or_redefined | 18% | 0% | 0% | 0% | 0% |
-| reference_copy | 16% | 0% | 0% | 0% | 0% |
-| duplicate_tests | 2% | 0% | 0% | 0% | 0% |
-| fails_on_correct_implementation | 74% | 51% | 41% | 41% | 41% |
-| truncated_output | 8% | 6% | 0% | 0% | 0% |
-| unparseable_output | 8% | 1% | 1% | 1% | 1% |
+| Category | B0 | B1 | B2 | B3 | B3+ | B4 | B4+ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| no_assertion | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| no_target_reference | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| tautological_assertion | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| unanchored_assertion | 5% | 2% | 0% | 0% | 0% | 0% | 0% |
+| type_only_assertion | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| target_mocked_or_redefined | 18% | 0% | 0% | 0% | 0% | 0% | 0% |
+| reference_copy | 16% | 0% | 0% | 0% | 0% | 0% | 0% |
+| duplicate_tests | 2% | 0% | 0% | 0% | 0% | 0% | 0% |
+| fails_on_correct_implementation | 74% | 51% | 41% | 41% | 35% | 41% | 35% |
+| truncated_output | 8% | 6% | 0% | 0% | 0% | 0% | 0% |
+| unparseable_output | 8% | 1% | 1% | 1% | 1% | 1% | 1% |
 
 ## Runs
 
@@ -94,7 +114,9 @@ with every seed listed below (FR-EV-05, FR-EV-06).
 - **B1**: `b1_gpu-20261104T120937Z-fbc37b05`
 - **B2**: `b2_gpu-20261104T125943Z-94a9ab6f`
 - **B3**: `b3_gpu_s1-20261104T152551Z-97a7c649`, `b3_gpu_s2-20261104T165336Z-2af7a45a`
+- **B3+**: `b3_lr5e5_gpu_s1-20261104T182348Z-f1994b66`
 - **B4**: `b4_gpu_s1-20261104T152551Z-b77091d7`, `b4_gpu_s2-20261104T165336Z-46633a7c`
+- **B4+**: `b4_lr5e5_gpu_s1-20261104T182348Z-f8ebe83a`
 
 ## Qualifications
 
