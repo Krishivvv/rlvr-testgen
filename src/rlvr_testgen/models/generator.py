@@ -249,7 +249,7 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             AutoTokenizer,
         )
 
-        from rlvr_testgen.models.resolve import describe_source, resolve_model
+        from rlvr_testgen.models.resolve import describe_source, native_bf16, resolve_model
 
         self.model_id = model_id
         self.revision = revision
@@ -260,11 +260,7 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
         # The free T4 has no native bfloat16: use float16 there. One device
         # per process - run one process per GPU instead of sharding a 1.5B model.
         cuda = torch.cuda.is_available()
-        self.dtype = (
-            (torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16)
-            if cuda
-            else torch.float32
-        )
+        self.dtype = (torch.bfloat16 if native_bf16() else torch.float16) if cuda else torch.float32
         self.model = AutoModelForCausalLM.from_pretrained(
             source,
             revision=revision,

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from rlvr_testgen.models.resolve import native_bf16
 from rlvr_testgen.rewards.composite import CompositeReward, RewardResult
 
 RewardFn = Callable[..., list[float | None]]
@@ -269,11 +270,7 @@ def train(
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         cuda = torch.cuda.is_available()
-        dtype = (
-            (torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16)
-            if cuda
-            else torch.float32
-        )
+        dtype = (torch.bfloat16 if native_bf16() else torch.float16) if cuda else torch.float32
         from rlvr_testgen.models.resolve import resolve_model
 
         base, adapters = resolve_warm_start(str(model_spec["warm_start"]))
@@ -312,7 +309,7 @@ def train(
         precision_flags(
             str(config.get("precision", "auto")),
             cuda=torch.cuda.is_available(),
-            bf16_supported=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
+            bf16_supported=native_bf16(),
         )
     )
     if output_dir is not None:

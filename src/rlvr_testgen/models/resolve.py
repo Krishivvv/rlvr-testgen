@@ -60,3 +60,17 @@ def describe_source(model_id: str, environ: Mapping[str, str] | None = None) -> 
         "loaded_from": path,
         "weights_sha256": _weights_digest(local) if local.is_dir() else None,
     }
+
+
+def native_bf16() -> bool:  # pragma: no cover - needs torch
+    """True only with NATIVE bfloat16 (compute capability 8.0 or higher).
+
+    ``torch.cuda.is_bf16_supported()`` defaults to counting software emulation,
+    so it says True on a T4 (capability 7.5), where matrix multiplication in
+    bfloat16 then raises at the first forward pass. Use float16 there.
+    """
+    import torch
+
+    return bool(
+        torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False)
+    )

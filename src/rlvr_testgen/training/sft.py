@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from rlvr_testgen.models.resolve import native_bf16
 from rlvr_testgen.training.grpo import precision_flags
 
 
@@ -74,7 +75,7 @@ def train_sft(
         rows = rows[: int(config["smoke"]["examples"])]
         max_steps = int(config["smoke"]["max_steps"])
     cuda = torch.cuda.is_available()
-    bf16 = cuda and torch.cuda.is_bf16_supported()
+    bf16 = native_bf16()
     dtype = (torch.bfloat16 if bf16 else torch.float16) if cuda else torch.float32
     from rlvr_testgen.models.resolve import resolve_model
 
