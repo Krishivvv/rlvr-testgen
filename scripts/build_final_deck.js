@@ -27,6 +27,11 @@ const latencyLaptop = readJson("reward_latency.json");
 const latencyKaggle = readJson("kaggle", "sandbox_check_venv", "reward_latency_process.json");
 const sftStats = readJson("b2_sft", "sft_dataset_stats.json");
 const sftLog = readJson("b2_sft", "train_log.json");
+const runAudit = readJson("run_audit.json");
+const crossCheck = readJson("kaggle", "cross_backend", "gpu_runs_check.json");
+const crossCompared = 66 + Object.values(crossCheck).reduce((n, v) => n + v.compared, 0);
+const crossSame = 66 + Object.values(crossCheck).reduce((n, v) => n + (v.identical_after_retry ?? v.identical), 0);
+const SHOTS = path.join(REPO, "docs", "screenshots");
 const comparisonPath = path.join(EV, "training_comparison.json");
 const comparison = fs.existsSync(comparisonPath) ? JSON.parse(fs.readFileSync(comparisonPath, "utf8")) : null;
 const messagesPath = path.join(EV, "deck_result_messages.json");
@@ -114,6 +119,17 @@ function steps(s, items, x, y, w, rowH) {
     circleNum(s, i + 1, x, yy + 0.02);
     text(s, [{ text: head, options: { bold: true, breakLine: true } }, { text: body, options: { fontSize: 14 } }], x + 0.62, yy, w - 0.62, rowH - 0.08, { fontSize: 16 });
   });
+}
+// A real screenshot, fitted inside the box without distortion, with a caption.
+function shot(s, file, x, y, w, h, caption, altText) {
+  const full = path.join(SHOTS, file);
+  const png = fs.readFileSync(full);
+  const iw = png.readUInt32BE(16), ih = png.readUInt32BE(20);
+  const scale = Math.min(w / iw, h / ih);
+  const dw = iw * scale, dh = ih * scale;
+  s.addImage({ path: full, x, y, w: dw, h: dh, altText: altText || caption });
+  s.addShape(pres.ShapeType.rect, { x, y, w: dw, h: dh, fill: { color: WHITE, transparency: 100 }, line: { color: GRID, width: 0.75 } });
+  if (caption) text(s, caption, x, y + dh + 0.06, w, 0.34, { fontSize: 12, color: SLATE });
 }
 const headCell = (t, align = "left") => ({ text: t, options: { bold: true, color: WHITE, fill: { color: TEAL }, align, fontSize: 14 } });
 const cell = (t, o = {}) => ({ text: String(t), options: { fontSize: 14, color: INK, ...o } });
@@ -342,9 +358,9 @@ divider("How it works", "From a function to a verified score, and from that scor
 {
   const median = (o) => o.summary.cold.total_s.median;
   const s = slide("ENGINEERING", "Running it for free",
-    "Free is a hard requirement. Kaggle has no Docker, so we built a second sandbox and proved it measures the same thing: 66 of 66 records were identical when re-scored under Docker. Tell the plugin story if time allows: reward time fell from 9 seconds to under 1 once the sandbox ran in a clean environment.");
+    "Free is a hard requirement. Kaggle has no Docker, so we built a second sandbox and checked it measures the same thing: every sampled record matched when re-scored under Docker. That is a sample, not a proof. In one pass, 5 records differed because other tests we ran at the same time cleaned up live containers; re-scored alone, all 5 matched. Tell the plugin story if time allows: reward time fell from 9 seconds to under 1 once the sandbox ran in a clean environment.");
   stat(s, `${f2(median(latencyKaggle))} s`, "median reward on Kaggle's free CPUs (target: 2 s)", 0.6, 1.7, 3.8, GREEN);
-  stat(s, "66 / 66", "records identical when re-scored under Docker", 4.77, 1.7, 3.8);
+  stat(s, `${crossSame} / ${crossCompared}`, "records identical when re-scored under Docker", 4.77, 1.7, 3.8);
   stat(s, "₹0", "free Kaggle GPU and CPU quota, private datasets", 8.93, 1.7, 3.8, AMBER);
   steps(s, [
     ["No Docker on Kaggle or Colab", "A second sandbox: resource limits, an unprivileged user per worker, a clean Python. Recorded as degraded isolation."],
@@ -478,28 +494,48 @@ if (comparison) {
   }
 }
 
+{
+  const evals = runAudit.filter((r) => r.kind === "evaluation");
+  const distinct = evals.filter((r) => !(r.merged_from || []).length).reduce((n, r) => n + r.records, 0);
+  const passed = runAudit.filter((r) => r.passed).length;
+  const s = slide("VERIFICATION", "Every run was rechecked from its raw records",
+    "scripts/audit_runs.py recomputes everything from the stored records and modifies nothing. A deliberately tampered record does get caught, so the arithmetic check is real. docs/RUN_LEDGER.md lists every run, including the failed attempts and why they failed.");
+  stat(s, `${passed} / ${runAudit.length}`, "runs pass every check", 0.6, 1.65, 2.9, GREEN);
+  stat(s, distinct.toLocaleString("en-US"), "scored completions rechecked", 3.65, 1.65, 2.9);
+  stat(s, String(runAudit.reduce((n, r) => n + (r.measurement_failures || 0), 0)), "measurement failures", 6.7, 1.65, 2.9, GREEN);
+  stat(s, `${crossSame} / ${crossCompared}`, "records identical under Docker", 9.75, 1.65, 2.98);
+  table(s, [
+    [headCell("Check"), headCell("What it catches")],
+    [cell("Every planned record present, exactly once"), cell("Missing, extra or duplicated results")],
+    [cell("Stored summary equals one recomputed from the records"), cell("A headline number that does not follow from the data")],
+    [cell("Each reward equals its own weighted terms"), cell("A wrong or edited score (a tampered record is caught)")],
+    [cell("Sandbox, model hash, config digests and commit recorded"), cell("A result that cannot be traced to what produced it")],
+  ], 0.6, 3.35, 12.13, [6.4, 5.73], 0.42);
+  text(s, "The ledger also records 11 failed or stopped attempts and why, such as the T4 precision crash and the B3/B4 start-up race: docs/RUN_LEDGER.md.", 0.6, 5.65, 12.13, 0.7, { fontSize: 15, bold: true, color: TEAL });
+}
+
 // ================================================================================
 // DEMO
 // ================================================================================
 addSection("How to demonstrate");
 divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and no internet");
 {
-  const s = slide("LIVE DEMO", "Running the demo",
-    "Do this before the session: start Docker Desktop, run the command once. demo/DEMO_GUIDE.md has the full script and troubleshooting. The next slide has the talking point for the key moment.");
-  card(s, 0.6, 1.7, 12.13, 0.95, C.text1);
-  s.addText("powershell -ExecutionPolicy Bypass -File demo\\run_demo.ps1", { x: 0.85, y: 1.7, w: 11.63, h: 0.95, fontFace: "Courier New", fontSize: 20, color: WHITE, valign: "middle", margin: 0 });
+  const s = slide("DEMO INSTRUCTIONS", "Before your professor arrives",
+    "Do all of this at least 15 minutes before. Plugging in matters: on battery this laptop sleeps after 15 minutes. The dry run loads the model file into the disk cache so the real run starts quickly. demo/DEMO_GUIDE.md has the same steps.");
   steps(s, [
-    ["Beforehand: open Docker Desktop", "The verifier refuses to run model-written code without its sandbox. Do one dry run first."],
-    ["Coverage gap (about 20 s)", "Two suites with identical coverage. One catches 12 of 13 planted bugs, the other none."],
-    ["The model loads", "llama.cpp runs the 4-bit model on the laptop CPU. No GPU or internet."],
-    ["Generate, run, report (1–2 minutes)", "The model writes tests for demo/shop.py. They run in the sandbox and come back with a scored breakdown."],
-  ], 0.6, 2.95, 12.13, 0.86);
+    ["Plug the laptop in, keep the lid open", "On battery it sleeps after 15 minutes, which stops everything."],
+    ["Open Docker Desktop and wait for it to finish starting", "Check with: docker info. The verifier refuses to run model-written code without its sandbox."],
+    ["Open a terminal in the rlvr-testgen folder", "cd \"C:\\Projects\\Project 7th Sem\\rlvr-testgen\""],
+    ["Do one full dry run of the command below", "It takes about 3 minutes. Close other heavy programs; the model uses all 4 cores."],
+    ["Have these open and ready", "This deck, demo/DEMO_GUIDE.md, and docs/results_training.md."],
+  ], 0.6, 1.65, 12.13, 0.76);
+  card(s, 0.6, 5.55, 12.13, 0.85, C.text1);
+  s.addText("powershell -ExecutionPolicy Bypass -File demo\\run_demo.ps1", { x: 0.85, y: 5.55, w: 11.63, h: 0.85, fontFace: "Courier New", fontSize: 20, color: WHITE, valign: "middle", margin: 0 });
 }
 {
-  const s = slide("LIVE DEMO", "What you will see, and what to say",
-    "This is real output from the rehearsal on 4 November, abridged to the key lines. The model's tests look fine and reach all the code, but it got the boundary wrong: 20 kg is freight. Coverage would have rewarded this. Our verifier catches it. A fixed seed should reproduce it, but if the model passes instead, point at the mutation score it earned.");
-  codeBox(s, 'def test_shipping_band():\n    assert shipping_band(0.5) == "light"\n    assert shipping_band(19.9) == "standard"\n    assert shipping_band(20) == "standard"\n    # wrong: 20 kg is "freight"\n    assert shipping_band(21) == "freight"', 0.6, 1.7, 6.2, 2.25, 14);
-  codeBox(s, "reward 0.400\n  short-circuited at: reference_failed\n  + passes_on_correct  0.000\n  + branch_coverage    1.000\n  + mutation_score     0.000\nbranch coverage 1.00   mutation score 0.00", 0.6, 4.1, 6.2, 2.25, 14);
+  const s = slide("DEMO INSTRUCTIONS", "Running it: what you will see, and what to say",
+    "Step 1 of the script shows the coverage gap: say that the two suites get the same coverage but catch 12 of 13 bugs versus none. Then the model loads. Then this screen, which is a real capture from 4 November. The model's tests look fine and reach all the code, but it got the boundary wrong: 20 kg is freight. Coverage would have rewarded this. Our verifier catches it. A fixed seed should reproduce it, but if the model passes instead, point at the mutation score it earned.");
+  shot(s, "demo_generate.png", 0.6, 1.55, 6.3, 4.95, "Real capture of the live demo. It repeated exactly on a second run.", "Terminal showing the generated tests and the reward breakdown");
   card(s, 7.15, 1.7, 5.58, 4.65);
   text(s, [
     { text: "Say this", options: { bold: true, color: AMBER, fontSize: 20, breakLine: true } },
@@ -511,7 +547,25 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
   ], 7.4, 1.85, 5.08, 4.35, { fontSize: 17 });
 }
 {
-  const s = slide("LIVE DEMO", "If the examiner wants more",
+  {
+    const g = slide("DEMO INSTRUCTIONS", "The order to present it in",
+      "Follow this order and you will not need to improvise. If anything fails live, use the screenshots on the following slides: they are real captures of the same commands.");
+    table(g, [
+      [headCell("#"), headCell("Do"), headCell("Say"), headCell("Time")],
+      [cell("1", { bold: true }), cell("Run the command; let step 1 finish"), cell("“Same coverage. One suite catches 12 of 13 planted bugs, the other none.”"), cell("20 s")],
+      [cell("2", { bold: true }), cell("Wait while the model loads and writes tests"), cell("“This is the untrained model, on this laptop, with no internet.”"), cell("1–2 min")],
+      [cell("3", { bold: true }), cell("Point at the wrong assertion and the reward"), cell("“It reached all the code, but one test is wrong. It gets no mutation credit.”"), cell("30 s")],
+      [cell("4", { bold: true }), cell("Show the results slide"), cell("State B0 to B4 and what the B3 vs B4 comparison showed."), cell("1 min")],
+      [cell("5", { bold: true }), cell("Offer to run their own function"), cell("“Pick any function, and I will run it now.”"), cell("Optional")],
+    ], 0.6, 1.65, 12.13, [0.5, 4.3, 6.23, 1.1], 0.52);
+    table(g, [
+      [headCell("If this happens"), headCell("Do this")],
+      [cell("“Docker daemon not reachable”"), cell("Open Docker Desktop, wait for it to finish starting, run again")],
+      [cell("Port 8089 already in use"), cell("Stop-Process -Name llama-server, then run again")],
+      [cell("Very slow, or the model's tests happen to pass"), cell("Fine: keep going, or show the screenshot and the mutation score it earned")],
+    ], 0.6, 5.0, 12.13, [4.9, 7.23], 0.38);
+  }
+  const s = slide("DEMO INSTRUCTIONS", "If the examiner wants more",
     "These are all things that can be run or opened on the spot. The manifest is the strongest one: any number on any slide traces back to config digests, model hash, sandbox report and commit.");
   const items = [
     ["Test it on any function", "uv run python scripts/generate_tests.py path\\to\\file.py function_name", "The examiner picks the function."],
@@ -531,6 +585,28 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
 // ================================================================================
 // ENGINEERING AND CLOSE
 // ================================================================================
+addSection("The live project");
+divider("The live project", "Real screenshots, captured from the running system on 4 November 2026");
+{
+  const s = slide("SCREENSHOTS", "The repository and the sandbox, attacked for real",
+    "Left: the private GitHub repository. Right: the sandbox isolation tests running live against real Docker: infinite loop, memory bomb, fork bomb, network access, file writes. All 35 tests in that file passed.");
+  shot(s, "github_repo.png", 0.6, 1.55, 6.3, 4.9, "The private GitHub repository: every commit is in the history.", "GitHub repository page for rlvr-testgen");
+  shot(s, "sandbox_tests.png", 7.15, 1.55, 5.58, 4.9, "The attack tests, live against Docker: 35 passed in that file.", "Terminal showing sandbox attack tests passing");
+}
+{
+  const s = slide("SCREENSHOTS", "Training on free GPUs, and every run on record",
+    "Top: a real GRPO run in progress on Kaggle's two T4 GPUs, summarised from the live log. B3 and B4 train side by side. Bottom: the Kaggle kernels used in this project, all private.");
+  shot(s, "training_live.png", 0.6, 1.55, 6.5, 2.2, "GRPO training live on 2 × Tesla T4, summarised from the kernel log.", "Terminal showing live GRPO training progress");
+  shot(s, "coverage_gap.png", 0.6, 4.3, 6.5, 1.75, "Step 1 of the demo: same coverage, very different mutation score.", "Terminal showing the coverage gap table");
+  shot(s, "kaggle_runs.png", 7.35, 1.55, 5.38, 4.9, "All Kaggle kernels of the project, from the Kaggle CLI.", "Terminal listing Kaggle kernels");
+}
+{
+  const s = slide("SCREENSHOTS", "The project's structure and its results",
+    "Left: the source layout. Right: the held-out results, printed straight from the stored evidence file by scripts/show_results.py.");
+  shot(s, "project_tree.png", 0.6, 1.55, 5.0, 4.9, "The source layout: sandbox, metrics, reward, training, evaluation.", "Terminal showing the project tree");
+  shot(s, "results.png", 5.85, 1.55, 6.88, 4.9, "Results printed from docs/evidence/training_comparison.json.", "Terminal showing the results table");
+}
+
 addSection("Engineering and close");
 {
   const s = slide("ENGINEERING", "How it is built, and how we know it works",
@@ -558,7 +634,7 @@ addSection("Engineering and close");
     ["Six fault families only", "Mutation score measures these defect classes, not defects in general."],
     ["Contamination", "All three splits are probably in the model's pre-training data."],
     ["Real split needs review", "The 47 functions were selected by the AI assistant."],
-    ["Weaker sandbox on hosted runs", "Process limits, with no network isolation on Kaggle. Cross-checked on a sample of 66 records, not proved equivalent."],
+    ["Weaker sandbox on hosted runs", "Process limits, with no network isolation on Kaggle. Cross-checked on a sample of records, not proved equivalent."],
     ["Open requirements", "SRS sign-off, evaluation freeze, and the manual review of 50 completions."],
   ]);
   items.forEach(([h, b], i) => {
@@ -592,7 +668,7 @@ addSection("Engineering and close");
     ["Can the model cheat the reward?", "Partly. We attacked it with 15 strategies; four still work to some extent, and we report them."],
     ["Why a small model?", "It fits free GPUs with room for rollouts, and is code-trained, so reward is non-zero at the start."],
     ["Is the model's code safe to run?", "It only ever runs in the sandbox, tested against 8 attack classes."],
-    ["Why trust the Kaggle sandbox?", "Re-scoring 66 records under Docker gave identical results. Isolation is weaker, and that is recorded."],
+    ["Why trust the Kaggle sandbox?", `Re-scoring ${crossCompared} sampled records under Docker gave identical results. Isolation is weaker, and that is recorded.`],
     ["How do I check a number?", "Each run's manifest holds its config digests, model hash, sandbox report and commit."],
   ];
   table(s, [[headCell("Question"), headCell("Short answer")], ...qa.map(([q, a]) => [cell(q, { bold: true }), cell(a)])], 0.6, 1.7, 12.13, [4.1, 8.03], 0.62);

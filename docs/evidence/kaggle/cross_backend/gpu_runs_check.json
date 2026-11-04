@@ -1,0 +1,310 @@
+{
+ "b0_gpu": {
+  "compared": 40,
+  "identical": 38,
+  "docker_backend": [
+   "docker"
+  ],
+  "differences": [
+   [
+    "('humaneval', 'humaneval-0', 2)",
+    [
+     0.95,
+     null,
+     5,
+     0,
+     1.0,
+     0.875,
+     7
+    ],
+    [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ]
+   ],
+   [
+    "('humaneval', 'humaneval-78', 0)",
+    [
+     0.1,
+     null,
+     5,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.0,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ]
+   ]
+  ],
+  "retried_alone": [
+   {
+    "record": "('humaneval', 'humaneval-0', 2)",
+    "first_docker_pass": [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "kaggle": [
+     0.95,
+     null,
+     5,
+     0,
+     1.0,
+     0.875,
+     7
+    ],
+    "docker_alone": [
+     0.95,
+     null,
+     5,
+     0,
+     1.0,
+     0.875,
+     7
+    ],
+    "identical": true
+   },
+   {
+    "record": "('humaneval', 'humaneval-78', 0)",
+    "first_docker_pass": [
+     0.0,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "kaggle": [
+     0.1,
+     null,
+     5,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "docker_alone": [
+     0.1,
+     null,
+     5,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "identical": true
+   }
+  ],
+  "identical_after_retry": 40
+ },
+ "b1_gpu": {
+  "compared": 40,
+  "identical": 37,
+  "docker_backend": [
+   "docker"
+  ],
+  "differences": [
+   [
+    "('humaneval', 'humaneval-146', 2)",
+    [
+     0.94,
+     null,
+     1,
+     0,
+     1.0,
+     0.85,
+     17
+    ],
+    [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ]
+   ],
+   [
+    "('humaneval', 'humaneval-132', 1)",
+    [
+     0.96,
+     null,
+     1,
+     0,
+     1.0,
+     0.9,
+     18
+    ],
+    [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ]
+   ],
+   [
+    "('humaneval', 'humaneval-87', 3)",
+    [
+     1.0,
+     null,
+     1,
+     0,
+     1.0,
+     1.0,
+     4
+    ],
+    [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ]
+   ]
+  ],
+  "retried_alone": [
+   {
+    "record": "('humaneval', 'humaneval-146', 2)",
+    "first_docker_pass": [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "kaggle": [
+     0.94,
+     null,
+     1,
+     0,
+     1.0,
+     0.85,
+     17
+    ],
+    "docker_alone": [
+     0.94,
+     null,
+     1,
+     0,
+     1.0,
+     0.85,
+     17
+    ],
+    "identical": true
+   },
+   {
+    "record": "('humaneval', 'humaneval-132', 1)",
+    "first_docker_pass": [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "kaggle": [
+     0.96,
+     null,
+     1,
+     0,
+     1.0,
+     0.9,
+     18
+    ],
+    "docker_alone": [
+     0.96,
+     null,
+     1,
+     0,
+     1.0,
+     0.9,
+     18
+    ],
+    "identical": true
+   },
+   {
+    "record": "('humaneval', 'humaneval-87', 3)",
+    "first_docker_pass": [
+     0.1,
+     "reference_failed",
+     0,
+     0,
+     0.0,
+     0.0,
+     0
+    ],
+    "kaggle": [
+     1.0,
+     null,
+     1,
+     0,
+     1.0,
+     1.0,
+     4
+    ],
+    "docker_alone": [
+     1.0,
+     null,
+     1,
+     0,
+     1.0,
+     1.0,
+     4
+    ],
+    "identical": true
+   }
+  ],
+  "identical_after_retry": 40
+ },
+ "b2_gpu": {
+  "compared": 40,
+  "identical": 40,
+  "docker_backend": [
+   "docker"
+  ],
+  "differences": []
+ },
+ "b3_gpu": {
+  "compared": 40,
+  "identical": 40,
+  "docker_backend": [
+   "docker"
+  ],
+  "differences": []
+ },
+ "b4_gpu": {
+  "compared": 40,
+  "identical": 40,
+  "docker_backend": [
+   "docker"
+  ],
+  "differences": []
+ }
+}
