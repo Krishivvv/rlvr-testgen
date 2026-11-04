@@ -17,7 +17,7 @@ import sys
 import threading
 from pathlib import Path
 
-from common import OUT, log, save_environment, setup
+from common import OUT, REPO, fetch_warm_start, log, save_environment, setup
 
 
 def _tee(process: subprocess.Popen[str], path: Path, prefix: str) -> None:
@@ -40,6 +40,12 @@ def main() -> int:
     args = parser.parse_args()
     env = setup(["trl", "peft"])
     save_environment()
+    import yaml
+
+    for config in args.configs:
+        spec = yaml.safe_load((REPO / "configs" / "training" / f"{config}.yaml").read_text())
+        if not fetch_warm_start(str(spec["model"]["warm_start"])):
+            return 3
     script = str(Path(__file__).with_name("grpo_train.py"))
     runs = []
     for device, config in enumerate(args.configs):

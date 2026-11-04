@@ -26,7 +26,7 @@ from pathlib import Path
 
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 
-from common import OUT, REPO, log, save_environment, setup
+from common import OUT, REPO, fetch_warm_start, log, save_environment, setup
 
 SESSION_BUDGET_S = 10.5 * 3600  # leaves time to save and upload before 12 h
 INPUT = Path("/kaggle/input")
@@ -69,17 +69,8 @@ def main() -> int:
     )
     run_dir = OUT / run_name
 
-    warm_start = str(config["model"]["warm_start"])
-    warm = REPO / warm_start
-    # Only a repository path (B2's adapters) is fetched from an attached output;
-    # a Hub id is resolved by RLVR_MODEL_OVERRIDES (models/resolve.py).
-    if warm_start.startswith("experiments/") and not warm.exists():
-        attached = find_input("**/b2_sft/adapters/adapter_config.json")
-        if attached is None:
-            log("B2 adapters not attached: attach the rlvr-sft-b2 kernel output")
-            return 3
-        shutil.copytree(attached.parent, warm)
-        log(f"warm start from {attached.parent}")
+    if not fetch_warm_start(str(config["model"]["warm_start"])):
+        return 3
 
     resume: bool | None = None
     if not any(run_dir.glob("checkpoint-*")):

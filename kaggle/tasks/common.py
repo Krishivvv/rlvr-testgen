@@ -153,6 +153,24 @@ def fetch_adapters(config_path: Path) -> bool:
     return True
 
 
+def fetch_warm_start(warm_start: str) -> bool:
+    """Copy a repository-path warm start (B2's adapters) from an attached output.
+
+    A Hub id needs nothing (models/resolve.py). Two runs in one session share the
+    copy, so the parent does it once, before either run starts.
+    """
+    target = REPO / warm_start
+    if not warm_start.startswith("experiments/") or target.exists():
+        return True
+    attached = sorted(INPUT.glob(f"**/{target.parent.name}/adapters/adapter_config.json"))
+    if not attached:
+        log(f"{warm_start} not attached: attach the kernel output that produced it")
+        return False
+    shutil.copytree(attached[0].parent, target)
+    log(f"warm start from {attached[0].parent}")
+    return True
+
+
 def sandbox_venv(wheels: Path) -> str | None:
     """A clean venv holding only pytest + coverage, like the Docker image.
 
