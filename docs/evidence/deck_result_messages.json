@@ -1,0 +1,64 @@
+{
+  "main_title": "Fine-tuning gave a real gain; RL at the planned rate barely moved the model",
+  "main_notes": "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is fine-tuning. Be direct about RL: say what the intervals on the next slide show, and that a null result is still a result of the controlled comparison.",
+  "main_callout": "B2 beats B1 by +0.086 [+0.048, +0.124] on HumanEval. B3 at the planned rate stays within 0.005 of B2.",
+  "rq1_title": "Mutation reward vs coverage reward",
+  "rq1_notes": "This is the experiment the project exists for. Each row pair differs only in the reward file. The learning-rate change was post-hoc and is disclosed: it was made because at 5e-6 the policy barely moved, judged from training logs and validation, not from the real split.",
+  "rq1_callout": "No detectable difference, -0.001 [-0.007, +0.004] on HumanEval, because neither run moved far from B2. A run at 10x the learning rate is in progress.",
+  "curves_title": "What happened during training",
+  "curves_notes": "Smoothed over 25 steps and averaged across seeds. These rewards are on training samples, and each run's reward uses its own definition, so compare the mutation panel between the runs. Held-out results are on the earlier slides.",
+  "curves_callout": "Rewards on training samples are not held-out results. The mutation panel uses the same measure for both runs.",
+  "rq3_title": "Did training teach the model to cheat?",
+  "rq3_notes": "RQ3 asks whether a verifiable reward gets exploited. On held-out samples, automatic detectors found no rise in exploit patterns. The manual review of 50 completions is still outstanding, so this is automated evidence only.",
+  "rq3_callout": "No rise in exploit patterns from B2 onwards. Redefining the target, B0's main failure, is gone. The biggest remaining problem is honest error: suites that fail on correct code.",
+  "answers_notes": "Give each answer in one sentence and say how strong the evidence is.",
+  "answers": [
+    [
+      "RQ1",
+      "Mutation reward vs coverage reward",
+      "Not answered yet. At 5e-6, B3 minus B4 is -0.001 [-0.007, +0.004] on HumanEval and -0.006 [-0.024, +0.009] on real code, but the policy barely moved, so this does not test the reward."
+    ],
+    [
+      "RQ2",
+      "RL vs prompting and fine-tuning",
+      "Fine-tuning helped: B2 beat B1 by +0.086 [+0.048, +0.124] and B0 by +0.409 [+0.360, +0.457] on HumanEval. RL at 5e-6 added +0.005 [+0.000, +0.010]: effectively nothing."
+    ],
+    [
+      "RQ3",
+      "Is a verifiable reward exploited?",
+      "Exploits fell, not rose: redefining the target went from 18% (B0) to 0% (B2) and 0% (B3). The audit still finds residual attacks on the reward."
+    ],
+    [
+      "RQ4",
+      "Transfer to real code?",
+      "Partly. Real code is much harder: B2 scored 0.20 against 0.56 on HumanEval, and held the lead over B0 (0.03)."
+    ]
+  ],
+  "conclusion_title": "What was built, and what it showed",
+  "conclusion_notes": "Finish on the idea: judge a test by what it catches. Then state plainly what was and was not shown about RL.",
+  "conclusion_points": [
+    [
+      "A verifier that cannot be fooled by appearance",
+      "Sandbox, structural analysis, mutation engine, and a reward attacked by 15 strategies."
+    ],
+    [
+      "Complete evidence at ₹0",
+      "Full baselines, B2, and controlled B3 vs B4 runs on free compute, each traceable to its record."
+    ],
+    [
+      "Fine-tuning on verified tests works",
+      "B2 scored 0.56 on HumanEval against 0.15 for B0."
+    ],
+    [
+      "An honest answer on RL",
+      "No detectable difference, -0.001 [-0.007, +0.004] on HumanEval, because neither run moved far from B2. A run at 10x the learning rate is in progress."
+    ]
+  ],
+  "future": [
+    "Student review of the real split",
+    "Tune the GRPO learning rate and step budget on validation data",
+    "Manual review of 50 completions (FR-HA-06)",
+    "SRS sign-off and the evaluation freeze (FR-EV-07)",
+    "Close the residual reward attacks"
+  ]
+}

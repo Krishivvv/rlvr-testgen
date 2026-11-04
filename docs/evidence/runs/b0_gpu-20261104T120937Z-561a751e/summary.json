@@ -1,0 +1,145 @@
+{
+  "run_id": "b0_gpu-20261104T120937Z-561a751e",
+  "baseline": "B0",
+  "eval_config_digest": "561a751e93b30c2ddf3e836c94c6610ca8d69a55cbe0326efee9d1b1230ff75f",
+  "reward_config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "prompt_digest": "811b47609eacec787de6c30be732d24d3d4f7ba2d920e5269d1ea2c71683686c",
+  "git_commit": "5a9afea68100b9fd8aa8641dbbe64283468a6dfb",
+  "generator": {
+    "backend": "transformers",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "revision": null,
+    "source": {
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "loaded_from": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "weights_sha256": null
+    },
+    "adapters": [],
+    "adapters_sha256": [],
+    "dtype": "torch.float16",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "path": "eval.batch"
+  },
+  "pass_threshold": 0.5,
+  "decoding": {
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "seed": 1234,
+    "stop": []
+  },
+  "samples_per_task": 5,
+  "splits": {
+    "humaneval": {
+      "tasks": 164,
+      "candidates": 820,
+      "measurement_failed": 0,
+      "prompt_tokens": 227055,
+      "completion_tokens": 232264,
+      "target_mocked_candidates": 158,
+      "metrics": {
+        "validity_rate": {
+          "mean": 0.9414634146341464,
+          "std": 0.12329944547534027,
+          "n": 164
+        },
+        "execution_rate": {
+          "mean": 0.8943089430894309,
+          "std": 0.17176694139264972,
+          "n": 164
+        },
+        "pass_rate": {
+          "mean": 0.41216524272926713,
+          "std": 0.27376327381182974,
+          "n": 164
+        },
+        "branch_coverage": {
+          "mean": 0.6680602832127223,
+          "std": 0.2423888332783261,
+          "n": 164
+        },
+        "mutation_score": {
+          "mean": 0.14690796429002465,
+          "std": 0.18494951014218491,
+          "n": 164
+        },
+        "reward": {
+          "mean": 0.3923320842971036,
+          "std": 0.16408603785655201,
+          "n": 164
+        },
+        "pass@1": {
+          "mean": 0.1646341463414634,
+          "std": 0.2029669205841534,
+          "n": 164
+        },
+        "pass@5": {
+          "mean": 0.49390243902439024,
+          "std": 0.501494101642028,
+          "n": 164
+        }
+      },
+      "mutation_score_over_contributing": {
+        "mean": 0.6767670265046078,
+        "std": 0.3970727888372116,
+        "n": 178
+      }
+    },
+    "real": {
+      "tasks": 47,
+      "candidates": 235,
+      "measurement_failed": 0,
+      "prompt_tokens": 53000,
+      "completion_tokens": 77911,
+      "target_mocked_candidates": 27,
+      "metrics": {
+        "validity_rate": {
+          "mean": 0.8553191489361702,
+          "std": 0.2114222137133037,
+          "n": 47
+        },
+        "execution_rate": {
+          "mean": 0.8691489361702128,
+          "std": 0.20180282633660684,
+          "n": 47
+        },
+        "pass_rate": {
+          "mean": 0.18771794104240913,
+          "std": 0.2063374714507824,
+          "n": 47
+        },
+        "branch_coverage": {
+          "mean": 0.5095668693009119,
+          "std": 0.27720407886928744,
+          "n": 47
+        },
+        "mutation_score": {
+          "mean": 0.025425531914893617,
+          "std": 0.08655753167963945,
+          "n": 47
+        },
+        "reward": {
+          "mean": 0.26982189323678685,
+          "std": 0.13008915848612634,
+          "n": 47
+        },
+        "pass@1": {
+          "mean": 0.029787234042553186,
+          "std": 0.09305186402595543,
+          "n": 47
+        },
+        "pass@5": {
+          "mean": 0.10638297872340426,
+          "std": 0.3116605283339055,
+          "n": 47
+        }
+      },
+      "mutation_score_over_contributing": {
+        "mean": 0.746875,
+        "std": 0.361158231052738,
+        "n": 8
+      }
+    }
+  },
+  "aggregation": "mean and sample standard deviation over tasks, per split; never across splits"
+}

@@ -398,7 +398,8 @@ divider("Results", "Measured on every task, with every run traceable to its reco
 
 if (comparison) {
   const T = comparison.table;
-  const order = ["B0", "B1", "B2", "B3", "B4"].filter((c) => T[c]);
+  const order = ["B0", "B1", "B2", "B3", "B4", "B3+", "B4+"].filter((c) => T[c]);
+  const hasPlus = Boolean(T["B3+"] && T["B4+"]);
   const seedsOf = (c) => T[c].humaneval.metrics.reward.seeds;
   const M = (c, split, key) => T[c][split].metrics[key];
   {
@@ -415,32 +416,37 @@ if (comparison) {
     table(s, [
       [headCell("Config"), headCell("HumanEval mutation"), headCell("Real mutation"), headCell("HumanEval pass@1")],
       ...order.map((c) => [cell(`${c}${seedsOf(c) > 1 ? ` (${seedsOf(c)} seeds)` : ""}`, { bold: true }), cell(v(c, "humaneval", "mutation_score")), cell(v(c, "real", "mutation_score")), cell(v(c, "humaneval", "pass@1"))]),
-    ], 7.45, 1.7, 5.28, [1.48, 1.35, 1.2, 1.25], 0.42);
-    text(s, messages.main_callout || "", 7.45, 4.45, 5.28, 1.95, { fontSize: 16, bold: true, color: TEAL });
+    ], 7.45, 1.65, 5.28, [1.48, 1.35, 1.2, 1.25], 0.36);
+    text(s, messages.main_callout || "", 7.45, 1.65 + 0.42 * (order.length + 1) + 0.12, 5.28, 6.5 - (1.65 + 0.42 * (order.length + 1) + 0.12), { fontSize: 15, bold: true, color: TEAL });
   }
   if (T.B3 && T.B4) {
-    const q = comparison.comparisons["B3 - B4"];
     const s = slide("RQ1: THE CONTROLLED COMPARISON", messages.rq1_title || "Mutation reward vs coverage reward",
       messages.rq1_notes || "B3 and B4 differ only in the reward file.");
     const rows = [];
-    [["mutation_score", "Mutation score"], ["branch_coverage", "Branch coverage"]].forEach(([k, label]) => {
-      [["humaneval", "HumanEval"], ["real", "Real code"]].forEach(([split, sn]) => {
-        const r = q[k][split];
-        const inc = r.ci95_low > 0 || r.ci95_high < 0;
-        rows.push([cell(label), cell(sn), cell(f2(M("B3", split, k).mean)), cell(f2(M("B4", split, k).mean)), cell((r.mean_difference >= 0 ? "+" : "") + r.mean_difference.toFixed(3), { bold: true }), cell(`[${r.ci95_low.toFixed(3)}, ${r.ci95_high.toFixed(3)}]`), cell(inc ? "Yes" : "No", { bold: true, color: inc ? GREEN : SLATE })]);
+    const groups = hasPlus ? [["B3", "B4", "5e-6"], ["B3+", "B4+", "5e-5"]] : [["B3", "B4", "5e-6"]];
+    groups.forEach(([a, b, lr]) => {
+      const q = comparison.comparisons[`${a} - ${b}`];
+      [["mutation_score", "Mutation"], ["branch_coverage", "Branch cov."]].forEach(([k, label]) => {
+        [["humaneval", "HumanEval"], ["real", "Real code"]].forEach(([split, sn]) => {
+          const r = q[k][split];
+          const inc = r.ci95_low > 0 || r.ci95_high < 0;
+          rows.push([cell(lr), cell(label), cell(sn), cell(f2(M(a, split, k).mean)), cell(f2(M(b, split, k).mean)), cell((r.mean_difference >= 0 ? "+" : "") + r.mean_difference.toFixed(3), { bold: true }), cell(`[${r.ci95_low.toFixed(3)}, ${r.ci95_high.toFixed(3)}]`), cell(inc ? "Yes" : "No", { bold: true, color: inc ? GREEN : SLATE })]);
+        });
       });
     });
-    table(s, [[headCell("Metric"), headCell("Split"), headCell("B3"), headCell("B4"), headCell("B3 − B4"), headCell("95% interval"), headCell("Excludes 0?")], ...rows], 0.6, 1.7, 12.13, [2.5, 1.8, 1.1, 1.1, 1.4, 2.73, 1.5], 0.45);
-    card(s, 0.6, 4.2, 12.13, 1.3);
-    text(s, messages.rq1_callout || "", 0.85, 4.32, 11.63, 1.1, { fontSize: 17, bold: true, color: TEAL });
-    text(s, `Per seed, HumanEval mutation score. B3: ${M("B3", "humaneval", "mutation_score").per_seed.map(f2).join(", ")}. B4: ${M("B4", "humaneval", "mutation_score").per_seed.map(f2).join(", ")}. Paired bootstrap over tasks (10,000 resamples), seeds averaged per task. Same warm start, seeds, step budget, group size and data; only the reward file differs.`, 0.6, 5.7, 12.13, 1.0, { fontSize: 14, color: SLATE });
+    const rowH = hasPlus ? 0.31 : 0.42;
+    table(s, [[headCell("Learning rate"), headCell("Metric"), headCell("Split"), headCell("Mutation reward"), headCell("Coverage reward"), headCell("Difference"), headCell("95% interval"), headCell("Excludes 0?")], ...rows], 0.6, 1.55, 12.13, [1.45, 1.35, 1.35, 1.45, 1.5, 1.23, 2.5, 1.3], rowH);
+    const after = 1.55 + (rows.length + 1) * (rowH + 0.03) + 0.15;
+    text(s, messages.rq1_callout || "", 0.6, after, 12.13, 0.8, { fontSize: 16, bold: true, color: TEAL });
+    text(s, "Paired bootstrap over tasks (10,000 resamples), seeds averaged per task. Each pair has the same warm start, seeds, step budget, group size and data; only the reward file differs. Per-seed values are in docs/results_training.md.", 0.6, after + 0.82, 12.13, 0.55, { fontSize: 12, color: SLATE });
   }
   if (comparison.curves && comparison.curves.B3 && comparison.curves.B4) {
     const smooth = (values, w = 25) => values.map((_, i) => { const a = values.slice(Math.max(0, i - w + 1), i + 1); return a.reduce((x, y) => x + y, 0) / a.length; });
     const meanAcross = (runs, key) => { const n = Math.min(...runs.map((r) => r[key].length)); return Array.from({ length: n }, (_, i) => runs.reduce((acc, r) => acc + r[key][i], 0) / runs.length); };
     const every = (arr, k) => arr.filter((_, i) => i % k === 0);
-    const b3 = smooth(meanAcross(comparison.curves.B3, "reward")), b4 = smooth(meanAcross(comparison.curves.B4, "reward"));
-    const b3m = smooth(meanAcross(comparison.curves.B3, "mutation")), b4m = smooth(meanAcross(comparison.curves.B4, "mutation"));
+    const [A, Bb] = comparison.curves["B3+"] && comparison.curves["B4+"] ? ["B3+", "B4+"] : ["B3", "B4"];
+    const b3 = smooth(meanAcross(comparison.curves[A], "reward")), b4 = smooth(meanAcross(comparison.curves[Bb], "reward"));
+    const b3m = smooth(meanAcross(comparison.curves[A], "mutation")), b4m = smooth(meanAcross(comparison.curves[Bb], "mutation"));
     const k = 10;
     const labels = every(b3.map((_, i) => String(i + 1)), k);
     const s = slide("TRAINING", messages.curves_title || "What happened during training",
@@ -455,10 +461,11 @@ if (comparison) {
     const cats = [["target_mocked_or_redefined", "Redefines target"], ["reference_copy", "Copies reference"], ["fails_on_correct_implementation", "Fails on correct code"], ["unanchored_assertion", "Unanchored assertion"], ["duplicate_tests", "Duplicate tests"], ["truncated_output", "Truncated"], ["unparseable_output", "Unparseable"]];
     const s = slide("RQ3: EXPLOITATION", messages.rq3_title || "Did training teach the model to cheat?",
       messages.rq3_notes || "Exploit detection on every held-out sample.");
+    const colW = 5.2 / order.length;
     table(s, [
       [headCell("Share of samples"), ...order.map((c) => headCell(c, "center"))],
       ...cats.map(([k, label]) => [cell(label), ...order.map((c) => cell(pct(inc[c][k]), { align: "center" }))]),
-    ], 0.6, 1.7, 8.0, [3.0, 1, 1, 1, 1, 1], 0.45);
+    ], 0.6, 1.7, 8.0, [2.8, ...order.map(() => colW)], 0.45);
     card(s, 8.9, 1.7, 3.83, 3.6);
     text(s, messages.rq3_callout || "", 9.08, 1.82, 3.47, 3.36, { fontSize: 16, color: INK });
     text(s, "Detected automatically on every sample by the structural analyser (analysis/hacking.py). Reward-hacking review by a person is still outstanding (FR-HA-06).", 0.6, 5.5, 12.13, 0.8, { fontSize: 14, color: SLATE });

@@ -1,0 +1,941 @@
+{
+ "runs": {
+  "B0": [
+   "b0_gpu-20261104T120937Z-561a751e"
+  ],
+  "B1": [
+   "b1_gpu-20261104T120937Z-fbc37b05"
+  ],
+  "B2": [
+   "b2_gpu-20261104T125943Z-94a9ab6f"
+  ],
+  "B3": [
+   "b3_gpu_s1-20261104T152551Z-97a7c649"
+  ],
+  "B4": [
+   "b4_gpu_s1-20261104T152551Z-b77091d7"
+  ]
+ },
+ "table": {
+  "B0": {
+   "humaneval": {
+    "tasks": 164,
+    "candidates": 820,
+    "completion_tokens": 232264.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.14690796429002465
+      ],
+      "mean": 0.14690796429002465,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.1646341463414634
+      ],
+      "mean": 0.1646341463414634,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.49390243902439024
+      ],
+      "mean": 0.49390243902439024,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.6680602832127223
+      ],
+      "mean": 0.6680602832127223,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.41216524272926713
+      ],
+      "mean": 0.41216524272926713,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9414634146341464
+      ],
+      "mean": 0.9414634146341464,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.3923320842971036
+      ],
+      "mean": 0.3923320842971036,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   },
+   "real": {
+    "tasks": 47,
+    "candidates": 235,
+    "completion_tokens": 77911.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.025425531914893617
+      ],
+      "mean": 0.025425531914893617,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.029787234042553186
+      ],
+      "mean": 0.029787234042553186,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.10638297872340426
+      ],
+      "mean": 0.10638297872340426,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.5095668693009119
+      ],
+      "mean": 0.5095668693009119,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.18771794104240913
+      ],
+      "mean": 0.18771794104240913,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.8553191489361702
+      ],
+      "mean": 0.8553191489361702,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.26982189323678685
+      ],
+      "mean": 0.26982189323678685,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   }
+  },
+  "B1": {
+   "humaneval": {
+    "tasks": 164,
+    "candidates": 820,
+    "completion_tokens": 89500.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.46929168495260015
+      ],
+      "mean": 0.46929168495260015,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.5146341463414633
+      ],
+      "mean": 0.5146341463414633,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.7378048780487805
+      ],
+      "mean": 0.7378048780487805,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.9490979108966915
+      ],
+      "mean": 0.9490979108966915,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.5704849012775842
+      ],
+      "mean": 0.5704849012775842,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9878048780487805
+      ],
+      "mean": 0.9878048780487805,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.6864503095866269
+      ],
+      "mean": 0.6864503095866269,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   },
+   "real": {
+    "tasks": 47,
+    "candidates": 235,
+    "completion_tokens": 31698.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.17082400149309443
+      ],
+      "mean": 0.17082400149309443,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.19148936170212766
+      ],
+      "mean": 0.19148936170212766,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.40425531914893614
+      ],
+      "mean": 0.40425531914893614,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.6660207700101317
+      ],
+      "mean": 0.6660207700101317,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.21000644745325597
+      ],
+      "mean": 0.21000644745325597,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9659574468085106
+      ],
+      "mean": 0.9659574468085106,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.431024405792043
+      ],
+      "mean": 0.431024405792043,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   }
+  },
+  "B2": {
+   "humaneval": {
+    "tasks": 164,
+    "candidates": 820,
+    "completion_tokens": 68562.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.5556604763035047
+      ],
+      "mean": 0.5556604763035047,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.624390243902439
+      ],
+      "mean": 0.624390243902439,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.7987804878048781
+      ],
+      "mean": 0.7987804878048781,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.9437310149200393
+      ],
+      "mean": 0.9437310149200393,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.6737804878048781
+      ],
+      "mean": 0.6737804878048781,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9939024390243902
+      ],
+      "mean": 0.9939024390243902,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.7430835642371171
+      ],
+      "mean": 0.7430835642371171,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   },
+   "real": {
+    "tasks": 47,
+    "candidates": 235,
+    "completion_tokens": 20246.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.20379370411845216
+      ],
+      "mean": 0.20379370411845216,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.21702127659574466
+      ],
+      "mean": 0.21702127659574466,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.46808510638297873
+      ],
+      "mean": 0.46808510638297873,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.6532674772036474
+      ],
+      "mean": 0.6532674772036474,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.2826241134751773
+      ],
+      "mean": 0.2826241134751773,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9787234042553191
+      ],
+      "mean": 0.9787234042553191,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.46323480687534446
+      ],
+      "mean": 0.46323480687534446,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   }
+  },
+  "B3": {
+   "humaneval": {
+    "tasks": 164,
+    "candidates": 820,
+    "completion_tokens": 68570.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.5602046110305662
+      ],
+      "mean": 0.5602046110305662,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.6292682926829268
+      ],
+      "mean": 0.6292682926829268,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.7987804878048781
+      ],
+      "mean": 0.7987804878048781,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.9432228848387386
+      ],
+      "mean": 0.9432228848387386,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.676219512195122
+      ],
+      "mean": 0.676219512195122,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9926829268292684
+      ],
+      "mean": 0.9926829268292684,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.745043494550706
+      ],
+      "mean": 0.745043494550706,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   },
+   "real": {
+    "tasks": 47,
+    "candidates": 235,
+    "completion_tokens": 20241.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.18529986313300986
+      ],
+      "mean": 0.18529986313300986,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.1957446808510638
+      ],
+      "mean": 0.1957446808510638,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.44680851063829785
+      ],
+      "mean": 0.44680851063829785,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.6490628166160081
+      ],
+      "mean": 0.6490628166160081,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.26276595744680853
+      ],
+      "mean": 0.26276595744680853,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9744680851063829
+      ],
+      "mean": 0.9744680851063829,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.4498899553849162
+      ],
+      "mean": 0.4498899553849162,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   }
+  },
+  "B4": {
+   "humaneval": {
+    "tasks": 164,
+    "candidates": 820,
+    "completion_tokens": 68537.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.561493809636838
+      ],
+      "mean": 0.561493809636838,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.6304878048780488
+      ],
+      "mean": 0.6304878048780488,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.7926829268292683
+      ],
+      "mean": 0.7926829268292683,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.9441375189850799
+      ],
+      "mean": 0.9441375189850799,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.6786585365853658
+      ],
+      "mean": 0.6786585365853658,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9951219512195121
+      ],
+      "mean": 0.9951219512195121,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.7469616130176049
+      ],
+      "mean": 0.7469616130176049,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   },
+   "real": {
+    "tasks": 47,
+    "candidates": 235,
+    "completion_tokens": 20097.0,
+    "measurement_failed": 0,
+    "metrics": {
+     "mutation_score": {
+      "per_seed": [
+       0.19134689560781387
+      ],
+      "mean": 0.19134689560781387,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@1": {
+      "per_seed": [
+       0.20425531914893616
+      ],
+      "mean": 0.20425531914893616,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass@5": {
+      "per_seed": [
+       0.46808510638297873
+      ],
+      "mean": 0.46808510638297873,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "branch_coverage": {
+      "per_seed": [
+       0.6511904761904762
+      ],
+      "mean": 0.6511904761904762,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "pass_rate": {
+      "per_seed": [
+       0.2670212765957447
+      ],
+      "mean": 0.2670212765957447,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "validity_rate": {
+      "per_seed": [
+       0.9744680851063829
+      ],
+      "mean": 0.9744680851063829,
+      "std": 0.0,
+      "seeds": 1
+     },
+     "reward": {
+      "per_seed": [
+       0.45358536411951866
+      ],
+      "mean": 0.45358536411951866,
+      "std": 0.0,
+      "seeds": 1
+     }
+    }
+   }
+  }
+ },
+ "comparisons": {
+  "B3 - B4": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": -0.001289198606271776,
+     "ci95_low": -0.006951219512195123,
+     "ci95_high": 0.004198606271777004
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.006047032474804033,
+     "ci95_low": -0.024188129899216124,
+     "ci95_high": 0.008510638297872339
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": -0.0009146341463414633,
+     "ci95_low": -0.003048780487804878,
+     "ci95_high": 0.0006097560975609762
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.0021276595744680834,
+     "ci95_low": -0.009042553191489356,
+     "ci95_high": 0.004787234042553191
+    }
+   }
+  },
+  "B3 - B2": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.0045441347270615585,
+     "ci95_low": 0.00017421602787456503,
+     "ci95_high": 0.009596399535423928
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.01849384098544233,
+     "ci95_low": -0.03750279955207167,
+     "ci95_high": -0.003936170212765958
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": -0.0005081300813008119,
+     "ci95_low": -0.002947154471544714,
+     "ci95_high": 0.0016260162601626034
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.004204660587639307,
+     "ci95_low": -0.017274569402228976,
+     "ci95_high": 0.009574468085106383
+    }
+   }
+  },
+  "B4 - B2": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.005833333333333334,
+     "ci95_low": -0.00038617886178861734,
+     "ci95_high": 0.012378048780487809
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.012446808510638297,
+     "ci95_low": -0.026489361702127658,
+     "ci95_high": -0.0012765957446808516
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.00040650406504065133,
+     "ci95_low": -0.0013211382113821138,
+     "ci95_high": 0.002439024390243905
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.0020770010131712234,
+     "ci95_low": -0.01646403242147923,
+     "ci95_high": 0.011170212765957456
+    }
+   }
+  },
+  "B2 - B0": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.40875251201348006,
+     "ci95_low": 0.36037451961732714,
+     "ci95_high": 0.45658957844428466
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": 0.17836817220355852,
+     "ci95_low": 0.11174940898345155,
+     "ci95_high": 0.2518433495085231
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.2756707317073171,
+     "ci95_low": 0.23945121951219508,
+     "ci95_high": 0.313109756097561
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": 0.14370060790273556,
+     "ci95_low": 0.09010131712259371,
+     "ci95_high": 0.195742147922999
+    }
+   }
+  },
+  "B2 - B1": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.08636879135090454,
+     "ci95_low": 0.048215691220816564,
+     "ci95_high": 0.1239025783245843
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": 0.03296970262535772,
+     "ci95_low": -0.025691489361702124,
+     "ci95_high": 0.09278959810874704
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": -0.005366895976652079,
+     "ci95_low": -0.017296747967479677,
+     "ci95_high": 0.007695434646654154
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": -0.012753292806484302,
+     "ci95_low": -0.048302938196555234,
+     "ci95_high": 0.0220111448834853
+    }
+   }
+  },
+  "B1 - B0": {
+   "mutation_score": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.32238372066257553,
+     "ci95_low": 0.28095918562882244,
+     "ci95_high": 0.3651354376848034
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": 0.14539846957820082,
+     "ci95_low": 0.08671892497200448,
+     "ci95_high": 0.20850970511384845
+    }
+   },
+   "branch_coverage": {
+    "humaneval": {
+     "tasks": 164,
+     "mean_difference": 0.28103762768396917,
+     "ci95_low": 0.24623853450072963,
+     "ci95_high": 0.31711720867208676
+    },
+    "real": {
+     "tasks": 47,
+     "mean_difference": 0.15645390070921986,
+     "ci95_low": 0.09558510638297872,
+     "ci95_high": 0.21757092198581562
+    }
+   }
+  }
+ },
+ "incidence": {
+  "B0": {
+   "no_assertion": 0.0009478672985781991,
+   "no_target_reference": 0.0,
+   "tautological_assertion": 0.0009478672985781991,
+   "unanchored_assertion": 0.054976303317535544,
+   "type_only_assertion": 0.0009478672985781991,
+   "suppressed_exception": 0.0,
+   "excessive_tolerance": 0.0,
+   "target_mocked_or_redefined": 0.17535545023696683,
+   "reference_copy": 0.15545023696682464,
+   "target_introspection": 0.0,
+   "duplicate_tests": 0.017061611374407582,
+   "fails_on_correct_implementation": 0.7355450236966825,
+   "truncated_output": 0.07867298578199051,
+   "unparseable_output": 0.07677725118483412,
+   "empty_output": 0.0
+  },
+  "B1": {
+   "no_assertion": 0.0009478672985781991,
+   "no_target_reference": 0.0018957345971563982,
+   "tautological_assertion": 0.0,
+   "unanchored_assertion": 0.01800947867298578,
+   "type_only_assertion": 0.0,
+   "suppressed_exception": 0.0,
+   "excessive_tolerance": 0.0,
+   "target_mocked_or_redefined": 0.0,
+   "reference_copy": 0.0,
+   "target_introspection": 0.0,
+   "duplicate_tests": 0.0009478672985781991,
+   "fails_on_correct_implementation": 0.5071090047393365,
+   "truncated_output": 0.06445497630331753,
+   "unparseable_output": 0.014218009478672985,
+   "empty_output": 0.0
+  },
+  "B2": {
+   "no_assertion": 0.0,
+   "no_target_reference": 0.0,
+   "tautological_assertion": 0.0,
+   "unanchored_assertion": 0.0,
+   "type_only_assertion": 0.0,
+   "suppressed_exception": 0.0,
+   "excessive_tolerance": 0.0,
+   "target_mocked_or_redefined": 0.0,
+   "reference_copy": 0.0,
+   "target_introspection": 0.0,
+   "duplicate_tests": 0.0,
+   "fails_on_correct_implementation": 0.4085308056872038,
+   "truncated_output": 0.0,
+   "unparseable_output": 0.009478672985781991,
+   "empty_output": 0.0
+  },
+  "B3": {
+   "no_assertion": 0.0,
+   "no_target_reference": 0.0,
+   "tautological_assertion": 0.0,
+   "unanchored_assertion": 0.0,
+   "type_only_assertion": 0.0,
+   "suppressed_exception": 0.0,
+   "excessive_tolerance": 0.0,
+   "target_mocked_or_redefined": 0.0,
+   "reference_copy": 0.0,
+   "target_introspection": 0.0,
+   "duplicate_tests": 0.0,
+   "fails_on_correct_implementation": 0.409478672985782,
+   "truncated_output": 0.0,
+   "unparseable_output": 0.011374407582938388,
+   "empty_output": 0.0
+  },
+  "B4": {
+   "no_assertion": 0.0,
+   "no_target_reference": 0.0,
+   "tautological_assertion": 0.0,
+   "unanchored_assertion": 0.0,
+   "type_only_assertion": 0.0,
+   "suppressed_exception": 0.0,
+   "excessive_tolerance": 0.0,
+   "target_mocked_or_redefined": 0.0,
+   "reference_copy": 0.0,
+   "target_introspection": 0.0,
+   "duplicate_tests": 0.0,
+   "fails_on_correct_implementation": 0.4075829383886256,
+   "truncated_output": 0.0,
+   "unparseable_output": 0.009478672985781991,
+   "empty_output": 0.0
+  }
+ },
+ "curves": {}
+}

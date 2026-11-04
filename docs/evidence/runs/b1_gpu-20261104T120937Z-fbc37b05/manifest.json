@@ -1,0 +1,101 @@
+{
+  "run_id": "b1_gpu-20261104T120937Z-fbc37b05",
+  "created_at": "2026-11-04T12:10:31+00:00",
+  "eval_config": {
+    "name": "b1_gpu",
+    "baseline": "B1",
+    "prompt": "configs/prompts/few_shot.yaml",
+    "reward": "configs/reward/default.yaml",
+    "splits": [
+      "real",
+      "humaneval"
+    ],
+    "tasks_per_split": null,
+    "selection_seed": 20261026,
+    "samples_per_task": 5,
+    "pass_threshold": 0.5,
+    "decoding": {
+      "temperature": 0.8,
+      "top_p": 0.95,
+      "max_new_tokens": 512,
+      "seed": 1234,
+      "stop": []
+    },
+    "generator": {
+      "backend": "transformers",
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+    }
+  },
+  "eval_config_digest": "fbc37b0553bb1f18d90e36c8ce6f6b69d809c62449b44b8278770b34d89f1cda",
+  "reward_config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "reward_config_name": "default",
+  "prompt": {
+    "name": "few_shot",
+    "system": "You are an expert Python engineer who writes thorough pytest unit tests.",
+    "user": "Write pytest unit tests for the function `{function_name}` below.\n\nThe function is already defined and importable by name in the module your tests run in.\nDo not redefine, copy, or mock it. Test its behaviour, including edge cases and error paths.\nReturn only one Python code block.\n\n```python\n{function_code}\n```",
+    "exemplars": [
+      "mbpp/9",
+      "mbpp/28",
+      "mbpp/29"
+    ]
+  },
+  "prompt_digest": "f78b748ab79c3f82b77dd76110f27c4411c180bc16ddc74b27c262946c472dc5",
+  "exemplars": [
+    "mbpp/9",
+    "mbpp/28",
+    "mbpp/29"
+  ],
+  "generator": {
+    "backend": "transformers",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "revision": null,
+    "source": {
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "loaded_from": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "weights_sha256": null
+    },
+    "adapters": [],
+    "adapters_sha256": [],
+    "dtype": "torch.float16",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "path": "eval.batch"
+  },
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "git_commit": "5a9afea68100b9fd8aa8641dbbe64283468a6dfb",
+  "git_dirty": false,
+  "lockfile_sha256": "35427c1595d1e1b32b91abf70f105c0c1e7bb11ee93729134d85ac2b2aab2692",
+  "shard": null,
+  "scoring_sessions": [
+    {
+      "started_at": "2026-11-04T12:50:14+00:00",
+      "workers": 4,
+      "sandbox": {
+        "backend": "process",
+        "degraded": true,
+        "platform": "linux",
+        "network_isolated": false,
+        "runs_as_unprivileged_user": true,
+        "user": "nobody",
+        "process_limit_enforced": true,
+        "memory_limit_mb": 1024,
+        "nofile_limit": 256,
+        "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+        "kill_scope": "uid",
+        "python": "/tmp/rlvr-sandbox-venv/bin/python"
+      }
+    }
+  ]
+}
