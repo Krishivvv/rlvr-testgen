@@ -4,7 +4,7 @@
 
 B.Tech CSE major project. Krishiv Sharma (2023BTCSE007, JLU08441), Jagran Lakecity University, Bhopal. Guide: Dr. Dileep Kumar Singh.
 
-> **Status, 27 October 2026.** The verifier, composite reward, adversarial audit and evaluation harness are implemented and tested against a real Docker sandbox. Baselines B0 and B1 exist as CPU **pilots**. **No model has been trained yet**: supervised fine-tuning and GRPO code, configs and runbook exist, but have not been run. See [`docs/results.md`](docs/results.md) and [`docs/limitations.md`](docs/limitations.md).
+> **Status, 4 November 2026.** Full-split B0 and B1 baselines, B2 supervised fine-tuning, and controlled B3 vs B4 GRPO runs have all been run on free compute and rechecked from their raw records. See [`docs/results_training.md`](docs/results_training.md), [`docs/results.md`](docs/results.md), [`docs/RUN_LEDGER.md`](docs/RUN_LEDGER.md) and [`docs/limitations.md`](docs/limitations.md). To demonstrate it: [`demo/DEMO_GUIDE.md`](demo/DEMO_GUIDE.md).
 
 ## The problem and the idea
 
@@ -21,8 +21,8 @@ Measured here ([`docs/anchoring_experiment.md`](docs/anchoring_experiment.md)):
 
 ## Research questions
 
-1. Does a mutation-anchored reward beat a coverage-only reward at matched compute? *Not yet tested; needs B3 vs B4 training.*
-2. Does RL beat zero-shot, few-shot and supervised fine-tuning at a matched inference budget? *Pilot B0/B1 only.*
+1. Does a mutation-anchored reward beat a coverage-only reward at matched compute? *Tested with B3 vs B4; see [`results_training.md`](docs/results_training.md). No detectable difference at the planned learning rate, where the policy barely moved.*
+2. Does RL beat zero-shot, few-shot and supervised fine-tuning at a matched inference budget? *Fine-tuning (B2) beat prompting; RL on top added little. See [`results_training.md`](docs/results_training.md).*
 3. How, and how often, is a verifiable reward exploited? *Adversarial audit of 15 attacks, with residuals found.*
 4. Do improvements transfer to real code outside the benchmarks? *A 47-function out-of-distribution split is built; review pending.*
 
@@ -38,10 +38,10 @@ flowchart LR
     S --> R[Composite reward<br/>per-term breakdown + config digest]
     X --> R
     R --> E[Evaluation harness<br/>append-only records, pass@k]
-    R -.->|not yet run| T[GRPO trainer<br/>checkpoints + health monitor]
+    R --> T[GRPO trainer<br/>checkpoints + health monitor]
 ```
 
-Details: [`docs/architecture.md`](docs/architecture.md). Design decisions: [`docs/adr/`](docs/adr/) (ADR-001 to ADR-006; drafts pending the student's review).
+Details: [`docs/architecture.md`](docs/architecture.md). Design decisions: [`docs/adr/`](docs/adr/) (ADR-001 to ADR-007; drafts pending the student's review).
 
 ## Installation
 
@@ -96,7 +96,9 @@ Local model setup and the (future) training procedure: [`docs/training_runbook.m
 | Reward: perfect / hollow / wrong target / invalid | 0.969 / 0.300 / 0.100 / 0.000 | `tests/test_reward.py` |
 | Adversarial audit | 15 attacks; 3 found by the audit; residuals 12 (1.00), 6 and 15 (0.70), 11 (0.69) | [`reward_audit.md`](docs/reward_audit.md) |
 | Reward latency (200 tasks, full path) | median 3.87 s, p95 15.7 s; misses the SRS 2 s target | [`reward_performance.md`](docs/reward_performance.md) |
-| B0 / B1 | pilot only | [`results.md`](docs/results.md) |
+| B0 / B1, full splits | 11,715 scored suites, 0 measurement failures | [`results.md`](docs/results.md) |
+| B0 to B4 on held-out tasks | one model build; per-seed; paired intervals | [`results_training.md`](docs/results_training.md) |
+| Recheck of every run | all pass; failed attempts recorded | [`RUN_LEDGER.md`](docs/RUN_LEDGER.md) |
 
 ## Repository map
 
@@ -109,7 +111,7 @@ src/rlvr_testgen/
   rewards/      config, components, composite reward, adversarial catalogue
   models/       generator backends
   eval/         prompts, harness, runner
-  training/     checkpointing, monitor, GRPO adapter (train() not yet executed)
+  training/     checkpointing, monitor, GRPO and SFT trainers
   analysis/     reward-hacking categorisation
 configs/        reward/, prompts/, eval/, training/, audit/
 docs/           ADRs, results, audit, latency, limitations, SRS reconciliation, report

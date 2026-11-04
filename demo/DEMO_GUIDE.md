@@ -14,7 +14,7 @@ Everything below runs on the laptop: no GPU and no internet. It was rehearsed en
 powershell -ExecutionPolicy Bypass -File demo\run_demo.ps1
 ```
 
-It takes about 2–3 minutes and has three steps.
+It takes about 2–3 minutes and has three steps. **Plug the laptop in and keep the lid open:** on battery it sleeps after 15 minutes. **Do not run anything else that uses Docker at the same time:** the tests and the demo clean up containers on start, which can kill one that is running.
 
 ### Step 1: why coverage is not enough (about 20 s)
 
@@ -50,9 +50,9 @@ reward 0.400
 branch coverage 1.00   mutation score 0.00
 ```
 
-**What to say:** "The model's tests look right and reach 100% of the code. But they fail on the *correct* function, because the model got the boundary wrong, so the verifier refuses to give them any mutation credit. A coverage-based reward would have rewarded this. This is the behaviour that training is supposed to change."
+**What to say:** "The model's tests look right and reach 100% of the code. But they fail on the *correct* function, because the model got the boundary wrong, so the verifier refuses to give them any mutation credit. Coverage alone would rate this 100%. Getting expected values right is what training has to improve."
 
-The sampling seed is fixed, so it should repeat, but a different model build or machine could produce different tests. If the suite happens to pass, that's fine too: point out the mutation score it earned instead.
+The sampling seed is fixed, and this output repeated exactly on a second run, but a different model build or machine could produce different tests. If the suite happens to pass, that's fine too: point out the mutation score it earned instead.
 
 ## Try it on your own code
 

@@ -1,0 +1,151 @@
+{
+  "run_id": "b4_gpu_s2-20261104T165336Z-46633a7c",
+  "baseline": "B4",
+  "eval_config_digest": "46633a7c51ff2f6229d5bcaebe07a2321ab1e24b02dfb198eb79660d2518b6f8",
+  "reward_config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+  "prompt_digest": "811b47609eacec787de6c30be732d24d3d4f7ba2d920e5269d1ea2c71683686c",
+  "git_commit": "0ae39b53c31e618459f4c7f81f46634fe4f8dd5d",
+  "generator": {
+    "backend": "transformers",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "revision": null,
+    "source": {
+      "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "loaded_from": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "weights_sha256": null
+    },
+    "adapters": [
+      "/tmp/rlvr-testgen/experiments/b2_sft/adapters",
+      "/tmp/rlvr-testgen/experiments/b4_grpo_coverage-seed2/adapters"
+    ],
+    "adapters_sha256": [
+      "7979a31b90b167481978e9a0c809187b602797fec14e2b64b1359ebb7bced101",
+      "ebcbdd75fa13bf6d4e608c3c2090da7014a4391ef2de9911d1d078b72cec2680"
+    ],
+    "dtype": "torch.float16",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "path": "eval.batch"
+  },
+  "pass_threshold": 0.5,
+  "decoding": {
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "seed": 1234,
+    "stop": []
+  },
+  "samples_per_task": 5,
+  "splits": {
+    "humaneval": {
+      "tasks": 164,
+      "candidates": 820,
+      "measurement_failed": 0,
+      "prompt_tokens": 227055,
+      "completion_tokens": 68397,
+      "target_mocked_candidates": 0,
+      "metrics": {
+        "validity_rate": {
+          "mean": 0.9939024390243902,
+          "std": 0.04099247566931432,
+          "n": 164
+        },
+        "execution_rate": {
+          "mean": 0.9939024390243902,
+          "std": 0.07808688094430304,
+          "n": 164
+        },
+        "pass_rate": {
+          "mean": 0.6814024390243902,
+          "std": 0.3653788473350698,
+          "n": 164
+        },
+        "branch_coverage": {
+          "mean": 0.9437310149200393,
+          "std": 0.13371731077601437,
+          "n": 164
+        },
+        "mutation_score": {
+          "mean": 0.5635753495698844,
+          "std": 0.3598841993650132,
+          "n": 164
+        },
+        "reward": {
+          "mean": 0.7477129281778153,
+          "std": 0.22107204003037362,
+          "n": 164
+        },
+        "pass@1": {
+          "mean": 0.6329268292682927,
+          "std": 0.3970921538664261,
+          "n": 164
+        },
+        "pass@5": {
+          "mean": 0.8048780487804879,
+          "std": 0.3975083250351406,
+          "n": 164
+        }
+      },
+      "mutation_score_over_contributing": {
+        "mean": 0.8654153308001971,
+        "std": 0.1493004577504321,
+        "n": 534
+      }
+    },
+    "real": {
+      "tasks": 47,
+      "candidates": 235,
+      "measurement_failed": 0,
+      "prompt_tokens": 53000,
+      "completion_tokens": 20108,
+      "target_mocked_candidates": 0,
+      "metrics": {
+        "validity_rate": {
+          "mean": 0.9744680851063829,
+          "std": 0.09883689925806616,
+          "n": 47
+        },
+        "execution_rate": {
+          "mean": 1.0,
+          "std": 0.0,
+          "n": 47
+        },
+        "pass_rate": {
+          "mean": 0.2670212765957447,
+          "std": 0.31351385028428014,
+          "n": 47
+        },
+        "branch_coverage": {
+          "mean": 0.6572188449848024,
+          "std": 0.2652518403071186,
+          "n": 47
+        },
+        "mutation_score": {
+          "mean": 0.189555182281946,
+          "std": 0.25288374419957627,
+          "n": 47
+        },
+        "reward": {
+          "mean": 0.45407435254803674,
+          "std": 0.1985746040477863,
+          "n": 47
+        },
+        "pass@1": {
+          "mean": 0.19999999999999998,
+          "std": 0.2702655698768705,
+          "n": 47
+        },
+        "pass@5": {
+          "mean": 0.46808510638297873,
+          "std": 0.504374939460682,
+          "n": 47
+        }
+      },
+      "mutation_score_over_contributing": {
+        "mean": 0.7302535710861854,
+        "std": 0.28887510241326797,
+        "n": 61
+      }
+    }
+  },
+  "aggregation": "mean and sample standard deviation over tasks, per split; never across splits"
+}

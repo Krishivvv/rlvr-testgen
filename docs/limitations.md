@@ -9,10 +9,13 @@ This page lists every known way the results of this project could mislead. Each 
 | Verifier: sandbox, structural analysis, coverage, mutation | **Implemented and tested.** Every test was run against the real Docker daemon. |
 | Composite reward and adversarial audit | **Implemented and measured.** Residual attacks reported. |
 | Evaluation harness and generator backends | **Implemented and tested** (stub generator, integration test). |
-| B0/B1 baselines | **Pilot only:** a seeded subset of 8 tasks per split, 5 samples each, quantised q4_k_m model, laptop CPU. |
-| Supervised fine-tuning (B2), GRPO (B3), ablation (B4), seeds, serving demo on a GPU | **Not run.** Code and configs exist; no model has been trained. |
+| B0/B1 baselines | **Full splits run** (q4_k_m on CPU), and repeated on the held-out splits at fp16 on a T4. |
+| Supervised fine-tuning (B2) | **Run** on the T4, one run. |
+| GRPO (B3) and ablation (B4) | **Run** with fewer than the SRS's three seeds; see `results_training.md` for how many. At the planned learning rate (5e-6) the policy barely moved (KL about 1e-4), so those runs do not properly test the reward. |
+| B3/B4 at 5e-5 | **A post-hoc change,** made after seeing the result above, using training logs and validation data. Reported separately as B3+ and B4+. |
+| A serving UI | Command-line form only (FR-SR-07). |
 
-**The verifier and the learner are different components.** Everything measured here concerns the verifier, plus untrained-model baselines. **No claim of this project is about a trained policy yet.**
+**The real split has been seen.** It has now been reported several times, so it is evidence, not a pristine test set. Decisions were made on training logs and validation data, but the person making them had seen its results.
 
 ## Measurement validity
 
@@ -49,7 +52,8 @@ This page lists every known way the results of this project could mislead. Each 
 
    Every such record says `sandbox_backend: process`, and every manifest carries the isolation report. Evidence that this does not change what is measured:
    - the full sandbox, metric, reward and audit suites pass on this backend on Kaggle (214 passed);
-   - re-scoring the same six Kaggle-generated completions under Docker gave identical records.
+   - re-scoring 266 sampled Kaggle completions under Docker gave identical records (`evidence/kaggle/cross_backend/`).
 
    That is a small sample, not a proof of equivalence.
-5. **Kaggle GPU and internet are unavailable on this account** until it is phone-verified, and phone verification is something only the account owner can do. Full-split baselines therefore run on free CPU kernels with llama.cpp. Kaggle allows at most five concurrent CPU sessions, so the runs are sharded and merged (`scripts/merge_shards.py`). B2, B3 and B4 need the GPU and have not run.
+5. **Different builds are not comparable.** The full-split baselines used the 4-bit GGUF through llama.cpp; B0 to B4 in `results_training.md` used fp16 through transformers. B0's HumanEval mutation score is 0.03 on the first and 0.15 on the second, so build or serving path matters a lot, and the two sets of numbers must not be mixed.
+6. **Starting tests during Docker scoring can distort it.** The tests and the demo clean up "orphaned" containers on start, which kills live ones. This happened once, to a recheck, and was caught (`evidence/kaggle/cross_backend/`). The Docker-scored results have no such kills.

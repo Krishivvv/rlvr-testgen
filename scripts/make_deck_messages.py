@@ -110,12 +110,17 @@ def main() -> int:
         "main_title": main_title,
         "main_notes": (
             "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is "
-            "fine-tuning. Be direct about RL: say what the intervals on the next slide show, and that a "
+            "fine-tuning. If asked why B0 is 0.15 here but 0.03 on the baseline slide: that one used the "
+            "4-bit build through llama.cpp, this one fp16 through transformers. Build or serving path matters "
+            "a lot for B0, which is why everything here uses one build. "
+            "Be direct about RL: say what the intervals on the next slide show, and that a "
             "null result is still a result of the controlled comparison."
         ),
         "main_callout": (
             f"B2 beats B1 by {signed(b2_b1)} on HumanEval. "
-            f"B3 at the planned rate stays within {abs(b3_b2['mean_difference']):.3f} of B2."
+            f"B3 at the planned rate stays within {abs(b3_b2['mean_difference']):.3f} of B2. "
+            "All at fp16 on a T4. The all-tasks baseline slide used a 4-bit CPU build, so its "
+            "B0 differs: compare within a slide, not across."
         ),
         "rq1_title": "Mutation reward vs coverage reward",
         "rq1_notes": (

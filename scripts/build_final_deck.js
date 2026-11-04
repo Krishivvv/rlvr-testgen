@@ -178,7 +178,7 @@ addSection("Introduction");
   stat(s, (b0Full.splits.mbpp.tasks + b0Full.splits.humaneval.tasks + b0Full.splits.real.tasks).toLocaleString("en-US"), "tasks in the verified corpus", 0.6, 4.55, 2.8);
   stat(s, "11,715", "model-written suites generated and scored for the baselines", 3.71, 4.55, 2.8);
   stat(s, "₹0", "total compute cost: free tools and free GPUs only", 6.82, 4.55, 2.8, AMBER);
-  stat(s, "294", "automated tests passing, with the sandbox tested by real attacks", 9.93, 4.55, 2.8);
+  stat(s, "295", "automated tests passing, with the sandbox tested by real attacks", 9.93, 4.55, 2.8);
 }
 {
   const s = slide("MOTIVATION", "The problem: tests that look right but check nothing",
@@ -534,12 +534,12 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
 }
 {
   const s = slide("DEMO INSTRUCTIONS", "Running it: what you will see, and what to say",
-    "Step 1 of the script shows the coverage gap: say that the two suites get the same coverage but catch 12 of 13 bugs versus none. Then the model loads. Then this screen, which is a real capture from 4 November. The model's tests look fine and reach all the code, but it got the boundary wrong: 20 kg is freight. Coverage would have rewarded this. Our verifier catches it. A fixed seed should reproduce it, but if the model passes instead, point at the mutation score it earned.");
+    "Step 1 of the script shows the coverage gap: say that the two suites get the same coverage but catch 12 of 13 bugs versus none. Then the model loads. Then this screen, which is a real capture from 4 November. The model's tests look fine and reach all the code, but it got the boundary wrong: 20 kg is freight. Coverage alone would rate this 100%. Our verifier catches it. A fixed seed should reproduce it, but if the model passes instead, point at the mutation score it earned.");
   shot(s, "demo_generate.png", 0.6, 1.55, 6.3, 4.95, "Real capture of the live demo. It repeated exactly on a second run.", "Terminal showing the generated tests and the reward breakdown");
   card(s, 7.15, 1.7, 5.58, 4.65);
   text(s, [
     { text: "Say this", options: { bold: true, color: AMBER, fontSize: 20, breakLine: true } },
-    { text: "“The model's tests look right, and they reach 100% of the code. A coverage-based reward would have rewarded them.", options: { breakLine: true } },
+    { text: "“The model's tests look right, and they reach 100% of the code. Coverage alone would rate them 100%.", options: { breakLine: true } },
     { text: " ", options: { fontSize: 8, breakLine: true } },
     { text: "But one expected value is wrong: 20 kg is freight. The suite fails on the correct function, so it gets no mutation credit.", options: { breakLine: true } },
     { text: " ", options: { fontSize: 8, breakLine: true } },
@@ -571,7 +571,7 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
     ["Test it on any function", "uv run python scripts/generate_tests.py path\\to\\file.py function_name", "The examiner picks the function."],
     ["Prove the sandbox holds", "uv run pytest tests/test_sandbox.py -q", "Runs the attacks live against the real sandbox."],
     ["Trace any number", "docs/evidence/runs/<run_id>/manifest.json", "Config digests, model hash, sandbox report and commit for every run."],
-    ["Run all the tests", "uv run pytest -q", "294 passed, in about 7 minutes."],
+    ["Run all the tests", "uv run pytest -q", "295 passed, in about 6 minutes."],
   ];
   items.forEach(([h, cmd, why], i) => {
     const y = 1.7 + i * 1.22;
@@ -598,7 +598,7 @@ divider("The live project", "Real screenshots, captured from the running system 
     "Top: a real GRPO run in progress on Kaggle's two T4 GPUs, summarised from the live log. B3 and B4 train side by side. Bottom: the Kaggle kernels used in this project, all private.");
   shot(s, "training_live.png", 0.6, 1.55, 6.5, 2.2, "GRPO training live on 2 × Tesla T4, summarised from the kernel log.", "Terminal showing live GRPO training progress");
   shot(s, "coverage_gap.png", 0.6, 4.3, 6.5, 1.75, "Step 1 of the demo: same coverage, very different mutation score.", "Terminal showing the coverage gap table");
-  shot(s, "kaggle_runs.png", 7.35, 1.55, 5.38, 4.9, "All Kaggle kernels of the project, from the Kaggle CLI.", "Terminal listing Kaggle kernels");
+  shot(s, "kaggle_runs.png", 7.35, 1.55, 5.38, 4.9, "The Kaggle kernels of the project, from the Kaggle CLI (small-model pilot kernels omitted).", "Terminal listing Kaggle kernels");
 }
 {
   const s = slide("SCREENSHOTS", "The project's structure and its results",
@@ -621,7 +621,7 @@ addSection("Engineering and close");
     [cell("Compute"), cell("Laptop, free Kaggle CPU and T4 GPU")],
     [cell("Tooling"), cell("uv, ruff, mypy strict, pytest, GitHub")],
   ], 0.6, 1.7, 6.9, [1.6, 5.3], 0.42);
-  stat(s, "294", "tests passing on Docker, plus Linux-only sandbox tests on Kaggle", 7.9, 1.7, 4.83);
+  stat(s, "295", "tests passing on Docker, plus Linux-only sandbox tests on Kaggle", 7.9, 1.7, 4.83);
   stat(s, "7", "architecture decision records with alternatives considered", 7.9, 3.25, 4.83);
   card(s, 7.9, 4.85, 4.83, 1.5);
   text(s, "Every result stores its config digest, model hash, sandbox report and commit. Runs are append-only and resumable.", 8.08, 4.97, 4.47, 1.26, { fontSize: 15 });

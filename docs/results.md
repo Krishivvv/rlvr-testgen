@@ -10,9 +10,9 @@ Every row carries the run that produced it (FR-EV-09). Run evidence is under
 | ------------- | ----- |
 | B0 zero-shot | **Full split** (every task; 4 shard(s)), see below |
 | B1 few-shot | **Full split** (every task; 5 shard(s)), see below |
-| B2 supervised fine-tuning | Not run (needs a GPU; trainer smoke-tested on CPU) |
-| B3 GRPO, mutation-anchored reward | Not run (needs a GPU; trainer smoke-tested on CPU) |
-| B4 GRPO, coverage-anchored ablation | Not run (needs a GPU) |
+| B2 supervised fine-tuning | **Run**: see `results_training.md` |
+| B3 GRPO, mutation-anchored reward | **Run**: see `results_training.md` |
+| B4 GRPO, coverage-anchored ablation | **Run**: see `results_training.md` |
 | B5 classical generator | Not run (Conditional; first on the SRS cut list) |
 
 The evaluation protocol is **not frozen** (FR-EV-07): review of the real split and

@@ -1,10 +1,10 @@
 {
   "main_title": "Fine-tuning gave the gain; RL barely moved the model",
-  "main_notes": "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is fine-tuning. Be direct about RL: say what the intervals on the next slide show, and that a null result is still a result of the controlled comparison.",
-  "main_callout": "B2 beats B1 by +0.086 [+0.048, +0.124] on HumanEval. B3 at the planned rate stays within 0.005 of B2.",
+  "main_notes": "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is fine-tuning. If asked why B0 is 0.15 here but 0.03 on the baseline slide: that one used the 4-bit build through llama.cpp, this one fp16 through transformers. Build or serving path matters a lot for B0, which is why everything here uses one build. Be direct about RL: say what the intervals on the next slide show, and that a null result is still a result of the controlled comparison.",
+  "main_callout": "B2 beats B1 by +0.086 [+0.048, +0.124] on HumanEval. B3 at the planned rate stays within 0.005 of B2. All at fp16 on a T4. The all-tasks baseline slide used a 4-bit CPU build, so its B0 differs: compare within a slide, not across.",
   "rq1_title": "Mutation reward vs coverage reward",
   "rq1_notes": "This is the experiment the project exists for. Each row pair differs only in the reward file. The learning-rate change was post-hoc and is disclosed: it was made because at 5e-6 the policy barely moved, judged from training logs and validation, not from the real split.",
-  "rq1_callout": "No detectable difference, -0.001 [-0.007, +0.004] on HumanEval, because neither run moved far from B2. A run at 10x the learning rate is in progress.",
+  "rq1_callout": "No detectable difference, -0.002 [-0.005, +0.002] on HumanEval, because neither run moved far from B2. Its KL ended near 8e-05: the policy barely moved. A run at 10x the learning rate is in progress.",
   "curves_title": "What happened during training",
   "curves_notes": "Smoothed over 25 steps and averaged across seeds. These rewards are on training samples, and each run's reward uses its own definition, so compare the mutation panel between the runs. Held-out results are on the earlier slides.",
   "curves_callout": "Rewards on training samples are not held-out results. The mutation panel uses the same measure for both runs.",
@@ -16,12 +16,12 @@
     [
       "RQ1",
       "Mutation reward vs coverage reward",
-      "Not answered yet. At 5e-6, B3 minus B4 is -0.001 [-0.007, +0.004] on HumanEval and -0.006 [-0.024, +0.009] on real code, but the policy barely moved, so this does not test the reward."
+      "Not answered yet. At 5e-6, B3 minus B4 is -0.002 [-0.005, +0.002] on HumanEval and +0.000 [-0.001, +0.001] on real code, but the policy barely moved, so this does not test the reward."
     ],
     [
       "RQ2",
       "RL vs prompting and fine-tuning",
-      "Fine-tuning helped: B2 beat B1 by +0.086 [+0.048, +0.124] and B0 by +0.409 [+0.360, +0.457] on HumanEval. RL at 5e-6 added +0.005 [+0.000, +0.010]: effectively nothing."
+      "Fine-tuning helped: B2 beat B1 by +0.086 [+0.048, +0.124] and B0 by +0.409 [+0.360, +0.457] on HumanEval. RL at 5e-6 added +0.005 [+0.000, +0.011]: effectively nothing."
     ],
     [
       "RQ3",
@@ -51,7 +51,7 @@
     ],
     [
       "An honest answer on RL",
-      "No detectable difference, -0.001 [-0.007, +0.004] on HumanEval, because neither run moved far from B2. A run at 10x the learning rate is in progress."
+      "No detectable difference, -0.002 [-0.005, +0.002] on HumanEval, because neither run moved far from B2. Its KL ended near 8e-05: the policy barely moved. A run at 10x the learning rate is in progress."
     ]
   ],
   "future": [
