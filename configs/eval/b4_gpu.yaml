@@ -1,0 +1,23 @@
+# B4 on the HELD-OUT splits, on a free T4: the 1.5B model at full (fp16) precision
+# via transformers, so B0-B4 are compared on the SAME model build. (b0/b1_full_cpu
+# are the q4_k_m GGUF on CPU; quantisation can change behaviour, so those numbers
+# are not mixed with these.) Same reward, decoding, seeds and selection throughout.
+eval:
+  name: b4_gpu
+  baseline: B4
+  prompt: configs/prompts/zero_shot.yaml
+  reward: configs/reward/default.yaml
+  splits: [real, humaneval]
+  tasks_per_split: null
+  selection_seed: 20261026
+  samples_per_task: 5
+  pass_threshold: 0.5
+  decoding:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1234
+  generator:
+    backend: transformers
+    model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct
+    adapters: [experiments/b2_sft/adapters, experiments/b4_grpo_coverage-seed1/adapters]

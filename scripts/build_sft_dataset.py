@@ -20,6 +20,7 @@ from pathlib import Path
 import yaml
 
 from rlvr_testgen.data.loaders import read_parquet
+from rlvr_testgen.eval.batch import ScoringPool
 from rlvr_testgen.eval.prompts import PromptTemplate
 from rlvr_testgen.rewards.composite import CompositeReward
 from rlvr_testgen.rewards.config import RewardConfig
@@ -39,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=REPO / "configs/training/sft_b2.yaml")
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--workers", type=int, default=1, help="parallel scoring processes")
     parser.add_argument("--out", type=Path, default=REPO / "data/sft/sft_dataset.jsonl")
     parser.add_argument("--stats", type=Path, default=REPO / "docs/evidence/sft_dataset_stats.json")
     args = parser.parse_args(argv)
@@ -52,15 +54,19 @@ def main(argv: list[str] | None = None) -> int:
     scores: list[float] = []
     kept = 0
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with CompositeReward(reward_config) as reward, args.out.open("w", encoding="utf-8") as sink:
-        for task in tasks:
+    jobs = [(t.reference_tests or "", t.reference_solution, t.function_name, False) for t in tasks]
+    if args.workers > 1:
+        with ScoringPool(str(REPO / cfg["reward"]), args.workers) as pool:
+            results = pool.score(jobs)
+    else:
+        with CompositeReward(reward_config) as reward:
+            results = [
+                reward.score(text, function_code=code, function_name=name, extract=False)
+                for text, code, name, _ in jobs
+            ]
+    with args.out.open("w", encoding="utf-8") as sink:
+        for task, result in zip(tasks, results, strict=True):
             tests = task.reference_tests or ""
-            result = reward.score(
-                tests,
-                function_code=task.reference_solution,
-                function_name=task.function_name,
-                extract=False,
-            )
             scores.append(result.reward)
             if result.reward >= float(cfg["min_reward"]) and not result.measurement_failed:
                 kept += 1

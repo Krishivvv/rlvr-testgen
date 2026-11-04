@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from common import OUT, REPO, log, save_environment, setup, sh
+from common import OUT, REPO, fetch_adapters, log, save_environment, setup, sh
 
 SESSION_SECONDS = 11 * 3600  # Kaggle stops a session at 12 h
 STARTED = time.monotonic()
@@ -67,9 +67,12 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=16)
     args = parser.parse_args()
 
-    env = setup()
+    env = setup(["peft"])
     save_environment()
     configs = [REPO / "configs" / "eval" / f"{name}.yaml" for name in args.configs]
+    for config in configs:
+        if not fetch_adapters(config):
+            return 3
     run_dirs = [run_dir_for(path, args.smoke) for path in configs]
     smoke = ["--smoke"] if args.smoke else []
     script = str(REPO / "scripts" / "run_eval_batch.py")

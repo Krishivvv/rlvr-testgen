@@ -241,7 +241,7 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
         model_id: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct",
         revision: str | None = None,
         *,
-        adapters: str | None = None,
+        adapters: Sequence[str] = (),
     ) -> None:
         import torch
         from transformers import (
@@ -253,7 +253,7 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
 
         self.model_id = model_id
         self.revision = revision
-        self.adapters = adapters
+        self.adapters = list(adapters)
         self.source = describe_source(model_id)
         source = resolve_model(model_id)
         self.tokenizer = AutoTokenizer.from_pretrained(source, revision=revision)
@@ -271,11 +271,13 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             dtype=self.dtype,
             device_map={"": 0} if cuda else None,
         )
-        if adapters:
-            # A trained policy (B2/B3/B4): LoRA adapters merged into the base.
+        if self.adapters:
+            # A trained policy. Merged IN ORDER: B3/B4 trained a fresh LoRA on
+            # top of the merged B2 adapters, so their chain is [B2, B3].
             from peft import PeftModel
 
-            self.model = PeftModel.from_pretrained(self.model, adapters).merge_and_unload()
+            for path in self.adapters:
+                self.model = PeftModel.from_pretrained(self.model, path).merge_and_unload()
         self.model.eval()
 
     def describe(self) -> dict[str, Any]:
@@ -286,9 +288,10 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             "revision": self.revision,
             "source": self.source,
             "adapters": self.adapters,
-            "adapters_sha256": _file_sha256(str(Path(self.adapters) / "adapter_model.safetensors"))
-            if self.adapters
-            else None,
+            "adapters_sha256": [
+                _file_sha256(str(Path(path) / "adapter_model.safetensors"))
+                for path in self.adapters
+            ],
             "dtype": str(self.dtype),
             "chat_template_sha256": hashlib.sha256(template.encode()).hexdigest(),
         }

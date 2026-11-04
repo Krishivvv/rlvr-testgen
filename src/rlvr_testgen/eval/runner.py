@@ -33,6 +33,13 @@ def load_splits(names: tuple[str, ...]) -> dict[str, list[TestGenExample]]:
     return splits
 
 
+def adapter_chain(spec: dict[str, Any]) -> list[str]:
+    """``generator.adapters``: one path or an ordered list, repository-relative."""
+    raw = spec.get("adapters") or []
+    paths = [raw] if isinstance(raw, str) else list(raw)
+    return [str(p) if Path(p).is_absolute() else str(REPO_ROOT / p) for p in paths]
+
+
 def build_generator(spec: dict[str, Any]) -> Generator:
     backend = spec.get("backend", "stub")
     if backend == "stub":
@@ -49,13 +56,10 @@ def build_generator(spec: dict[str, Any]) -> Generator:
     if backend == "transformers":
         from rlvr_testgen.models.generator import TransformersGenerator
 
-        adapters = spec.get("adapters")
-        if adapters and not Path(adapters).is_absolute():
-            adapters = str(REPO_ROOT / adapters)
         return TransformersGenerator(
             spec.get("model_id", "Qwen/Qwen2.5-Coder-1.5B-Instruct"),
             spec.get("revision"),
-            adapters=os.environ.get("RLVR_ADAPTERS", adapters),
+            adapters=adapter_chain(spec),
         )
     raise ValueError(f"unknown generator backend {backend!r}")
 

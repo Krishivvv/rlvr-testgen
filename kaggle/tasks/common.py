@@ -135,6 +135,24 @@ def offline_models() -> dict[str, str]:
     return found
 
 
+def fetch_adapters(config_path: Path) -> bool:
+    """Copy a config's ``generator.adapters`` from attached kernel outputs."""
+    import yaml
+
+    spec = yaml.safe_load(config_path.read_text(encoding="utf-8"))["eval"]["generator"]
+    raw = spec.get("adapters") or []
+    for adapters in [raw] if isinstance(raw, str) else raw:
+        target = REPO / adapters
+        run_name = Path(adapters).parent.name  # e.g. b3_grpo-seed1
+        found = sorted(INPUT.glob(f"**/{run_name}/adapters/adapter_config.json"))
+        if not found:
+            log(f"adapters for {run_name} not attached: attach its training kernel output")
+            return False
+        shutil.copytree(found[0].parent, target, dirs_exist_ok=True)
+        log(f"adapters from {found[0].parent}")
+    return True
+
+
 def sandbox_venv(wheels: Path) -> str | None:
     """A clean venv holding only pytest + coverage, like the Docker image.
 

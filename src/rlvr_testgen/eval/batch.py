@@ -122,7 +122,10 @@ def generate_all(
 
 def ensure_sandbox_users(count: int) -> list[str]:
     """Create one unprivileged user per scoring worker (root only). Returns usable names."""
-    names = [f"rlvrsb{i}" for i in range(count)]
+    # Two runs on one host (B3 and B4 on one GPU each) need disjoint users: a
+    # sweep kills every process of its user.
+    prefix = os.environ.get("RLVR_SANDBOX_USER_PREFIX", "rlvrsb")
+    names = [f"{prefix}{i}" for i in range(count)]
     if os.name != "posix" or os.geteuid() != 0:  # type: ignore[attr-defined,unused-ignore]
         return []
     import pwd
@@ -172,9 +175,15 @@ def _init_worker(reward_path: str, user: str | None, cache_dir: str | None) -> N
     )
 
 
-def _score_text(job: tuple[str, str, str]) -> Any:
-    text, function_code, function_name = job
-    return _WORKER["reward"].score(text, function_code=function_code, function_name=function_name)
+def _score_text(job: tuple[Any, ...]) -> Any:
+    """``(text, function_code, function_name[, extract])``."""
+    text, function_code, function_name, *rest = job
+    return _WORKER["reward"].score(
+        text,
+        function_code=function_code,
+        function_name=function_name,
+        extract=rest[0] if rest else True,
+    )
 
 
 def _score_one(job: tuple[dict[str, Any], str, str]) -> dict[str, Any]:
@@ -233,8 +242,8 @@ class ScoringPool:
     def submit(self, index: int, function: Callable[[Any], Any], job: Any) -> Future[Any]:
         return self.pools[index % len(self.pools)].submit(function, job)
 
-    def score(self, jobs: Sequence[tuple[str, str, str]]) -> list[Any]:
-        """``(text, function_code, function_name)`` -> RewardResult, in order."""
+    def score(self, jobs: Sequence[tuple[Any, ...]]) -> list[Any]:
+        """``(text, function_code, function_name[, extract])`` -> RewardResult, in order."""
         futures = [self.submit(i, _score_text, job) for i, job in enumerate(jobs)]
         return [future.result() for future in futures]
 

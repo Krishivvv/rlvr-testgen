@@ -306,3 +306,14 @@ def test_model_overrides_map_hub_ids_to_local_directories(tmp_path: Path) -> Non
     assert source["loaded_from"] == str(tmp_path)
     assert source["weights_sha256"] is not None
     assert describe_source("Qwen/c", {})["weights_sha256"] is None
+
+
+def test_adapter_chain_keeps_order_and_resolves_paths() -> None:
+    from rlvr_testgen.eval.runner import adapter_chain
+
+    assert adapter_chain({}) == []
+    single = adapter_chain({"adapters": "experiments/b2/adapters"})
+    assert len(single) == 1
+    assert Path(single[0]).is_absolute()
+    chain = adapter_chain({"adapters": ["experiments/b2/adapters", "experiments/b3/adapters"]})
+    assert [Path(p).parent.name for p in chain] == ["b2", "b3"]  # B2 merges first

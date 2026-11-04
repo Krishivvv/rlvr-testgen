@@ -20,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-from common import OUT, REPO, log, save_environment, setup, sh
+from common import OUT, REPO, fetch_adapters, log, save_environment, setup, sh
 
 SESSION_SECONDS = 11 * 3600
 SCORING_RESERVE = 60 * 60
@@ -44,16 +44,8 @@ def main() -> int:
 
     config_path = REPO / "configs" / "eval" / f"{args.config}.yaml"
     spec = yaml.safe_load(config_path.read_text(encoding="utf-8"))["eval"]
-    adapters = spec["generator"].get("adapters")
-    if adapters:
-        target = REPO / adapters
-        run_name = Path(adapters).parent.name  # e.g. pilot05_b3-seed1
-        found = sorted(INPUT.glob(f"**/{run_name}/adapters/adapter_config.json"))
-        if not found:
-            log(f"adapters for {run_name} not attached: attach its training kernel output")
-            return 3
-        shutil.copytree(found[0].parent, target, dirs_exist_ok=True)
-        log(f"adapters from {found[0].parent}")
+    if not fetch_adapters(config_path):
+        return 3
 
     run_dir = OUT / "runs" / f"{spec['name']}{'-smoke' if args.smoke else ''}"
     previous = sorted(INPUT.glob(f"**/runs/{run_dir.name}/manifest.json"))

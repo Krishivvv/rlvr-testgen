@@ -40,6 +40,7 @@ def main() -> int:
         [
             *(sys.executable, "scripts/build_sft_dataset.py", *smoke),
             *("--out", str(dataset), "--stats", str(OUT / "sft" / "stats.json")),
+            *("--workers", str(os.cpu_count() or 4)),
         ],
         cwd=REPO,
         env=env,
