@@ -1,0 +1,36 @@
+{
+  "leg1_exit": 0,
+  "leg2_exit": 0,
+  "checkpoints": [
+    "checkpoint-2",
+    "checkpoint-4",
+    "checkpoint-6"
+  ],
+  "leg1_final_step": 4,
+  "leg2_final_step": 6,
+  "leg2_new_steps": [
+    5,
+    6
+  ],
+  "restored_history_matches_leg1": true,
+  "resume_verified": true,
+  "measurement_failures": [
+    0,
+    0
+  ],
+  "sandbox": {
+    "backend": "process",
+    "degraded": true,
+    "platform": "linux",
+    "network_isolated": false,
+    "runs_as_unprivileged_user": true,
+    "user": "nobody",
+    "process_limit_enforced": true,
+    "memory_limit_mb": 1024,
+    "nofile_limit": 256,
+    "filesystem": "private scratch dir; world-readable host files remain readable; writes outside scratch blocked",
+    "kill_scope": "uid",
+    "python": "/tmp/rlvr-sandbox-venv/bin/python"
+  },
+  "note": "smoke run: evidence the loop and resume work, NOT that the model learned"
+}
