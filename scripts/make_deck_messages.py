@@ -76,8 +76,8 @@ def main() -> int:
             f"Fine-tuning helped most: B2 beat B1 by {signed(b2_b1)} on HumanEval. RL on top of B2: "
             f"{signed(b3_b2)} at 5e-6, {signed(plus_b2)} at 5e-5."
         )
-        main_title = "Fine-tuning gave the big gain; RL on top added " + (
-            "more" if separated(plus_b2) and plus_b2["mean_difference"] > 0 else "little or nothing"
+        main_title = "Fine-tuning gave the big gain; RL added " + (
+            "more" if separated(plus_b2) and plus_b2["mean_difference"] > 0 else "little"
         )
     else:
         rq1 = (
@@ -92,7 +92,7 @@ def main() -> int:
             f"Fine-tuning helped: B2 beat B1 by {signed(b2_b1)} and B0 by {signed(b2_b0)} on HumanEval. "
             f"RL at 5e-6 added {signed(b3_b2)}: effectively nothing."
         )
-        main_title = "Fine-tuning gave a real gain; RL at the planned rate barely moved the model"
+        main_title = "Fine-tuning gave the gain; RL barely moved the model"
 
     rq3 = (
         f"Exploits fell, not rose: redefining the target went from "
@@ -158,7 +158,7 @@ def main() -> int:
         ),
         "conclusion_points": [
             [
-                "A verifier that cannot be fooled by appearance",
+                "A verifier that judges behaviour, not appearance",
                 "Sandbox, structural analysis, mutation engine, and a reward attacked by 15 strategies.",
             ],
             [

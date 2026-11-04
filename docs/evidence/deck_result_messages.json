@@ -1,5 +1,5 @@
 {
-  "main_title": "Fine-tuning gave a real gain; RL at the planned rate barely moved the model",
+  "main_title": "Fine-tuning gave the gain; RL barely moved the model",
   "main_notes": "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is fine-tuning. Be direct about RL: say what the intervals on the next slide show, and that a null result is still a result of the controlled comparison.",
   "main_callout": "B2 beats B1 by +0.086 [+0.048, +0.124] on HumanEval. B3 at the planned rate stays within 0.005 of B2.",
   "rq1_title": "Mutation reward vs coverage reward",
@@ -38,7 +38,7 @@
   "conclusion_notes": "Finish on the idea: judge a test by what it catches. Then state plainly what was and was not shown about RL.",
   "conclusion_points": [
     [
-      "A verifier that cannot be fooled by appearance",
+      "A verifier that judges behaviour, not appearance",
       "Sandbox, structural analysis, mutation engine, and a reward attacked by 15 strategies."
     ],
     [

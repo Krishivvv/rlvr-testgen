@@ -337,7 +337,7 @@ divider("How it works", "From a function to a verified score, and from that scor
     { text: " ", options: { breakLine: true, fontSize: 8 } },
     { text: "A failed measurement gets zero advantage: never learned as a bad test.", options: { fontSize: 15, bold: true } },
   ], 8.6, 1.82, 3.93, 2.9);
-  text(s, "B3 and B4 run from one identical config apart from the reward file: same warm start, seeds, step budget, group size and data order. Three seeds each, every seed reported.", 0.6, 5.2, 12.13, 0.9, { fontSize: 17, bold: true, color: TEAL });
+  text(s, "B3 and B4 run from one identical config apart from the reward file: same warm start, seeds, step budget, group size and data order. Every seed is reported, never just the best.", 0.6, 5.2, 12.13, 0.9, { fontSize: 17, bold: true, color: TEAL });
 }
 {
   const median = (o) => o.summary.cold.total_s.median;
