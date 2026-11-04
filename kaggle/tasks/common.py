@@ -60,6 +60,8 @@ def setup(extra_packages: Sequence[str] = ()) -> dict[str, str]:
     missing = [name for name in extra_packages if not _importable(name)]
     if missing:
         install_packages(missing)
+    if "peft" in extra_packages:
+        remove_incompatible_torchao()
     env = {
         **os.environ,
         "PYTHONPATH": str(REPO / "src") + os.pathsep + os.environ.get("PYTHONPATH", ""),
@@ -103,6 +105,22 @@ def install_packages(names: Sequence[str]) -> None:
             sh([sys.executable, "-m", "pip", "install", "-q", "--no-deps", *find, name])
         else:
             sh([sys.executable, "-m", "pip", "install", "-q", name])
+
+
+def remove_incompatible_torchao(minimum: tuple[int, int] = (0, 16)) -> None:
+    """Kaggle's image ships torchao 0.10, and PEFT refuses to create LoRA layers
+    while an older torchao than it supports is installed - even though nothing
+    here uses torchao. Uninstall it in that case (this session only)."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        installed = version("torchao")
+    except PackageNotFoundError:
+        return
+    parts = tuple(int(p) for p in installed.split(".")[:2] if p.isdigit())
+    if parts < minimum:
+        log(f"torchao {installed} is older than PEFT supports; uninstalling it")
+        sh([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
 
 
 def offline_models() -> dict[str, str]:
