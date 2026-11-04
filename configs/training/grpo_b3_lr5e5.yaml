@@ -1,0 +1,39 @@
+# B3 at a 10x learning rate (5e-5). POST-HOC change, disclosed as such:
+# at grpo_b3.yaml's 5e-6, seed 1 ended with KL about 8e-5 and held-out scores
+# indistinguishable from B2, so the policy barely moved. Chosen from the training
+# logs and the validation split; the real split stays a test split. Identical to
+# grpo_b3.yaml in every other respect, and grpo_b3_lr5e5 and grpo_b4_lr5e5 still differ
+# only in the reward file (FR-EV-03).
+# B3 - GRPO with the mutation-anchored reward (SRS M12). NOT RUN: requires a free hosted GPU.
+# Always run with smoke: true first (FR-UI-03, FR-GR-12). Warm-started from B2 (FR-GR-05).
+smoke: true
+smoke_examples: 20
+backend: peft          # TRL + PEFT; load_in_4bit below applies only to backend: unsloth
+precision: auto        # bf16 where supported, fp16 on a T4
+model:
+  warm_start: experiments/b2_sft/adapters
+  max_seq_length: 2048
+  load_in_4bit: true
+lora:
+  r: 16
+  lora_alpha: 32
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+prompt: configs/prompts/zero_shot.yaml
+reward: configs/reward/default.yaml
+reward_workers: 4           # parallel scoring processes (one sandbox user each on Kaggle/Colab)
+train_split: data/processed/mbpp.parquet
+monitor: configs/training/monitor.yaml
+grpo:
+  output_dir: experiments/b3_grpo_lr5e5
+  num_generations: 4          # group size: the memory/quality trade-off
+  temperature: 0.8
+  beta: 0.04                  # KL coefficient
+  learning_rate: 5.0e-5
+  max_steps: 500              # SRS budget 400-500
+  per_device_train_batch_size: 8
+  max_completion_length: 512
+  save_total_limit: 2
+  save_steps: 50              # checkpoint interval
+  logging_steps: 1
+  report_to: none
+  seed: 1
