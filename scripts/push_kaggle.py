@@ -22,6 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 OWNER = "krishivvv"
 DATASET = f"{OWNER}/rlvr-testgen-code"
 LLAMA_DATASET = f"{OWNER}/rlvr-llamacpp-cpu"  # GGUF + llama.cpp Linux CPU build
+QWEN05_DATASET = f"{OWNER}/rlvr-qwen-coder-05b"  # 0.5B weights + trl wheel, offline
 
 KERNELS: dict[str, dict[str, object]] = {
     "sandbox-check": {"task": "sandbox_check", "args": [], "gpu": False},
@@ -33,6 +34,21 @@ KERNELS: dict[str, dict[str, object]] = {
     # (and, to continue, this kernel's own previous output).
     "grpo-train": {"task": "grpo_train", "args": [], "gpu": True},
     # Needs --task-args "CONFIG K/N [--smoke]" and a distinct --slug per shard.
+    # Reduced-scale pilot on CPU kernels (no GPU, no internet needed).
+    # pilot-train: --task-args "pilot05_grpo_b3 --seed 1 --allow-cpu"
+    "pilot-train": {
+        "task": "grpo_train",
+        "args": [],
+        "gpu": False,
+        "datasets": [QWEN05_DATASET],
+    },
+    # pilot-eval: --task-args "pilot05_b3" and --resume-from the training kernel.
+    "pilot-eval": {
+        "task": "pilot_eval",
+        "args": [],
+        "gpu": False,
+        "datasets": [QWEN05_DATASET],
+    },
     "baselines-cpu": {
         "task": "baselines_cpu",
         "args": [],

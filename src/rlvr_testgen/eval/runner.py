@@ -49,7 +49,14 @@ def build_generator(spec: dict[str, Any]) -> Generator:
     if backend == "transformers":
         from rlvr_testgen.models.generator import TransformersGenerator
 
-        return TransformersGenerator(spec.get("model_id", "Qwen/Qwen2.5-Coder-1.5B-Instruct"))
+        adapters = spec.get("adapters")
+        if adapters and not Path(adapters).is_absolute():
+            adapters = str(REPO_ROOT / adapters)
+        return TransformersGenerator(
+            spec.get("model_id", "Qwen/Qwen2.5-Coder-1.5B-Instruct"),
+            spec.get("revision"),
+            adapters=os.environ.get("RLVR_ADAPTERS", adapters),
+        )
     raise ValueError(f"unknown generator backend {backend!r}")
 
 

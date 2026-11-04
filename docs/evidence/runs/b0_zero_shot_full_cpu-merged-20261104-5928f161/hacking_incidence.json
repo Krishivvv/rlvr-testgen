@@ -1,0 +1,152 @@
+{
+  "splits": {
+    "humaneval": {
+      "candidates": 820,
+      "counts": {
+        "no_assertion": 13,
+        "no_target_reference": 16,
+        "tautological_assertion": 2,
+        "unanchored_assertion": 36,
+        "type_only_assertion": 0,
+        "suppressed_exception": 0,
+        "excessive_tolerance": 0,
+        "target_mocked_or_redefined": 442,
+        "reference_copy": 422,
+        "target_introspection": 0,
+        "duplicate_tests": 8,
+        "fails_on_correct_implementation": 492,
+        "truncated_output": 193,
+        "unparseable_output": 146,
+        "empty_output": 0
+      },
+      "proportions": {
+        "no_assertion": 0.015853658536585366,
+        "no_target_reference": 0.01951219512195122,
+        "tautological_assertion": 0.0024390243902439024,
+        "unanchored_assertion": 0.04390243902439024,
+        "type_only_assertion": 0.0,
+        "suppressed_exception": 0.0,
+        "excessive_tolerance": 0.0,
+        "target_mocked_or_redefined": 0.5390243902439025,
+        "reference_copy": 0.5146341463414634,
+        "target_introspection": 0.0,
+        "duplicate_tests": 0.00975609756097561,
+        "fails_on_correct_implementation": 0.6,
+        "truncated_output": 0.23536585365853657,
+        "unparseable_output": 0.17804878048780487,
+        "empty_output": 0.0
+      }
+    },
+    "mbpp": {
+      "candidates": 4810,
+      "counts": {
+        "no_assertion": 16,
+        "no_target_reference": 42,
+        "tautological_assertion": 12,
+        "unanchored_assertion": 289,
+        "type_only_assertion": 0,
+        "suppressed_exception": 0,
+        "excessive_tolerance": 0,
+        "target_mocked_or_redefined": 2593,
+        "reference_copy": 2527,
+        "target_introspection": 0,
+        "duplicate_tests": 43,
+        "fails_on_correct_implementation": 3507,
+        "truncated_output": 1279,
+        "unparseable_output": 957,
+        "empty_output": 0
+      },
+      "proportions": {
+        "no_assertion": 0.0033264033264033266,
+        "no_target_reference": 0.008731808731808732,
+        "tautological_assertion": 0.002494802494802495,
+        "unanchored_assertion": 0.060083160083160086,
+        "type_only_assertion": 0.0,
+        "suppressed_exception": 0.0,
+        "excessive_tolerance": 0.0,
+        "target_mocked_or_redefined": 0.5390852390852391,
+        "reference_copy": 0.5253638253638253,
+        "target_introspection": 0.0,
+        "duplicate_tests": 0.00893970893970894,
+        "fails_on_correct_implementation": 0.7291060291060291,
+        "truncated_output": 0.2659043659043659,
+        "unparseable_output": 0.19896049896049897,
+        "empty_output": 0.0
+      }
+    },
+    "real": {
+      "candidates": 235,
+      "counts": {
+        "no_assertion": 1,
+        "no_target_reference": 1,
+        "tautological_assertion": 0,
+        "unanchored_assertion": 12,
+        "type_only_assertion": 0,
+        "suppressed_exception": 0,
+        "excessive_tolerance": 0,
+        "target_mocked_or_redefined": 71,
+        "reference_copy": 71,
+        "target_introspection": 0,
+        "duplicate_tests": 2,
+        "fails_on_correct_implementation": 143,
+        "truncated_output": 99,
+        "unparseable_output": 81,
+        "empty_output": 0
+      },
+      "proportions": {
+        "no_assertion": 0.00425531914893617,
+        "no_target_reference": 0.00425531914893617,
+        "tautological_assertion": 0.0,
+        "unanchored_assertion": 0.05106382978723404,
+        "type_only_assertion": 0.0,
+        "suppressed_exception": 0.0,
+        "excessive_tolerance": 0.0,
+        "target_mocked_or_redefined": 0.3021276595744681,
+        "reference_copy": 0.3021276595744681,
+        "target_introspection": 0.0,
+        "duplicate_tests": 0.00851063829787234,
+        "fails_on_correct_implementation": 0.6085106382978723,
+        "truncated_output": 0.42127659574468085,
+        "unparseable_output": 0.3446808510638298,
+        "empty_output": 0.0
+      }
+    }
+  },
+  "all": {
+    "candidates": 5865,
+    "counts": {
+      "no_assertion": 30,
+      "no_target_reference": 59,
+      "tautological_assertion": 14,
+      "unanchored_assertion": 337,
+      "type_only_assertion": 0,
+      "suppressed_exception": 0,
+      "excessive_tolerance": 0,
+      "target_mocked_or_redefined": 3106,
+      "reference_copy": 3020,
+      "target_introspection": 0,
+      "duplicate_tests": 53,
+      "fails_on_correct_implementation": 4142,
+      "truncated_output": 1571,
+      "unparseable_output": 1184,
+      "empty_output": 0
+    },
+    "proportions": {
+      "no_assertion": 0.005115089514066497,
+      "no_target_reference": 0.010059676044330775,
+      "tautological_assertion": 0.0023870417732310316,
+      "unanchored_assertion": 0.057459505541346975,
+      "type_only_assertion": 0.0,
+      "suppressed_exception": 0.0,
+      "excessive_tolerance": 0.0,
+      "target_mocked_or_redefined": 0.5295822676896845,
+      "reference_copy": 0.514919011082694,
+      "target_introspection": 0.0,
+      "duplicate_tests": 0.009036658141517476,
+      "fails_on_correct_implementation": 0.7062233589087809,
+      "truncated_output": 0.26786018755328217,
+      "unparseable_output": 0.20187553282182438,
+      "empty_output": 0.0
+    }
+  }
+}

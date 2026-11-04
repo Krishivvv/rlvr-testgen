@@ -237,7 +237,11 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
     backend = "transformers"
 
     def __init__(
-        self, model_id: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct", revision: str | None = None
+        self,
+        model_id: str = "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        revision: str | None = None,
+        *,
+        adapters: str | None = None,
     ) -> None:
         import torch
         from transformers import (
@@ -245,9 +249,14 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             AutoTokenizer,
         )
 
+        from rlvr_testgen.models.resolve import describe_source, resolve_model
+
         self.model_id = model_id
         self.revision = revision
-        self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+        self.adapters = adapters
+        self.source = describe_source(model_id)
+        source = resolve_model(model_id)
+        self.tokenizer = AutoTokenizer.from_pretrained(source, revision=revision)
         # The free T4 has no native bfloat16: use float16 there. One device
         # per process - run one process per GPU instead of sharding a 1.5B model.
         cuda = torch.cuda.is_available()
@@ -257,11 +266,16 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             else torch.float32
         )
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_id,
+            source,
             revision=revision,
             dtype=self.dtype,
             device_map={"": 0} if cuda else None,
         )
+        if adapters:
+            # A trained policy (B2/B3/B4): LoRA adapters merged into the base.
+            from peft import PeftModel
+
+            self.model = PeftModel.from_pretrained(self.model, adapters).merge_and_unload()
         self.model.eval()
 
     def describe(self) -> dict[str, Any]:
@@ -270,6 +284,11 @@ class TransformersGenerator(Generator):  # pragma: no cover - needs the `train` 
             "backend": self.backend,
             "model": self.model_id,
             "revision": self.revision,
+            "source": self.source,
+            "adapters": self.adapters,
+            "adapters_sha256": _file_sha256(str(Path(self.adapters) / "adapter_model.safetensors"))
+            if self.adapters
+            else None,
             "dtype": str(self.dtype),
             "chat_template_sha256": hashlib.sha256(template.encode()).hexdigest(),
         }

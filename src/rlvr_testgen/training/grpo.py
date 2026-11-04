@@ -274,7 +274,10 @@ def train(
             if cuda
             else torch.float32
         )
+        from rlvr_testgen.models.resolve import resolve_model
+
         base, adapters = resolve_warm_start(str(model_spec["warm_start"]))
+        base = resolve_model(base)
         tokenizer = AutoTokenizer.from_pretrained(base)
         model = AutoModelForCausalLM.from_pretrained(
             base, dtype=dtype, device_map={"": 0} if cuda else None
@@ -343,6 +346,8 @@ def train(
             if resume_from_checkpoint is not None
             else config.get("resume_from_checkpoint")
         )
+        # The trained policy, for evaluation with the same harness as B0/B1.
+        trainer.save_model(str(Path(grpo_args["output_dir"]) / "adapters"))
         sandbox = reward.executor.isolation_report()
     finally:
         reward.close()

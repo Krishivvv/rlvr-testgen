@@ -57,13 +57,19 @@ def setup(extra_packages: Sequence[str] = ()) -> dict[str, str]:
             sh([sys.executable, "-m", "pip", "install", "-q", *SANDBOX_TOOLS])
     else:
         sh([sys.executable, "-m", "pip", "install", "-q", *SANDBOX_TOOLS])
-    if extra_packages:
-        sh([sys.executable, "-m", "pip", "install", "-q", *extra_packages])
+    missing = [name for name in extra_packages if not _importable(name)]
+    if missing:
+        install_packages(missing)
     env = {
         **os.environ,
         "PYTHONPATH": str(REPO / "src") + os.pathsep + os.environ.get("PYTHONPATH", ""),
         "RLVR_SANDBOX_BACKEND": "process",
     }
+    models = offline_models()
+    if models:
+        env["RLVR_MODEL_OVERRIDES"] = ";".join(f"{k}={v}" for k, v in models.items())
+        env["HF_HUB_OFFLINE"] = "1"
+        log(f"offline models: {models}")
     sandbox_python = sandbox_venv(wheels)
     if sandbox_python:
         env["RLVR_SANDBOX_PYTHON"] = sandbox_python
@@ -74,6 +80,41 @@ def setup(extra_packages: Sequence[str] = ()) -> dict[str, str]:
     if revision.is_file():
         log("code revision: " + revision.read_text(encoding="utf-8"))
     return env
+
+
+INPUT = Path("/kaggle/input")
+# Private datasets holding Hub models for kernels without internet.
+OFFLINE_MODELS = {"rlvr-qwen-coder-05b": "Qwen/Qwen2.5-Coder-0.5B-Instruct"}
+
+
+def _importable(name: str) -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec(name) is not None
+
+
+def install_packages(names: Sequence[str]) -> None:
+    """From wheels in attached datasets when present (no internet), else from PyPI."""
+    wheels = sorted({w.parent for w in INPUT.rglob("*.whl")}) if INPUT.is_dir() else []
+    for name in names:
+        local = [str(d) for d in wheels if any(d.glob(f"{name}-*.whl"))]
+        if local:
+            find = [arg for d in local for arg in ("--find-links", d)]
+            sh([sys.executable, "-m", "pip", "install", "-q", "--no-deps", *find, name])
+        else:
+            sh([sys.executable, "-m", "pip", "install", "-q", name])
+
+
+def offline_models() -> dict[str, str]:
+    """Hub id -> directory, for every attached model dataset."""
+    found: dict[str, str] = {}
+    if not INPUT.is_dir():
+        return found
+    for config in INPUT.rglob("config.json"):
+        for dataset, model_id in OFFLINE_MODELS.items():
+            if dataset in config.parts and (config.parent / "model.safetensors").is_file():
+                found[model_id] = str(config.parent)
+    return found
 
 
 def sandbox_venv(wheels: Path) -> str | None:

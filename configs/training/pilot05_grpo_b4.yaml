@@ -1,0 +1,39 @@
+# REDUCED-SCALE RQ1/RQ3 PILOT, B4: GRPO with the coverage-anchored ablation (coverage_ablation.yaml, mutation weight 0).
+#
+# Run on free Kaggle CPU kernels because no GPU is available (the Kaggle account
+# is not phone-verified). This is NOT the SRS B4:
+#   - model: Qwen2.5-Coder-0.5B-Instruct, the 0.5B sibling of the project model
+#     (1.5B on CPU measured at ~20 min per GRPO step);
+#   - no B2 warm start; trains from the base model;
+#   - a short step budget and a 256-token completion limit.
+# pilot05_grpo_b3.yaml and pilot05_grpo_b4.yaml are IDENTICAL except for the
+# reward file and output directory: same model, data order, seed, steps, group size.
+smoke: false
+backend: peft
+precision: auto        # fp32 on CPU
+model:
+  warm_start: Qwen/Qwen2.5-Coder-0.5B-Instruct
+  max_seq_length: 1024
+  load_in_4bit: false
+lora:
+  r: 16
+  lora_alpha: 32
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+prompt: configs/prompts/zero_shot.yaml
+reward: configs/reward/coverage_ablation.yaml
+reward_workers: 3      # 4 cores; scoring overlaps nothing else in the step
+train_split: data/processed/mbpp.parquet
+monitor: configs/training/monitor.yaml
+grpo:
+  output_dir: experiments/pilot05_b4
+  num_generations: 4
+  temperature: 0.8
+  beta: 0.04
+  learning_rate: 2.0e-5      # higher than grpo_b3's 5e-6: a short pilot must move the policy at all
+  max_steps: 120
+  per_device_train_batch_size: 8
+  max_completion_length: 256
+  save_steps: 10
+  logging_steps: 1
+  report_to: none
+  seed: 1

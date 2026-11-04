@@ -8,15 +8,33 @@ Every row carries the run that produced it (FR-EV-09). Run evidence is under
 
 | Configuration | State |
 | ------------- | ----- |
-| B0 zero-shot | **Pilot** - seeded subset, see below |
-| B1 few-shot | **Pilot** - seeded subset, see below |
-| B2 supervised fine-tuning | Not run (needs a GPU) |
-| B3 GRPO, mutation-anchored reward | Not run (needs a GPU) |
+| B0 zero-shot | **Full split** (every task; 4 shard(s)), see below |
+| B1 few-shot | **Full split** (every task; 5 shard(s)), see below |
+| B2 supervised fine-tuning | Not run (needs a GPU; trainer smoke-tested on CPU) |
+| B3 GRPO, mutation-anchored reward | Not run (needs a GPU; trainer smoke-tested on CPU) |
 | B4 GRPO, coverage-anchored ablation | Not run (needs a GPU) |
 | B5 classical generator | Not run (Conditional; first on the SRS cut list) |
 
-The evaluation protocol is **not frozen** (FR-EV-07): its prerequisites - full-split
-baselines, review of the real split, SRS sign-off - are open.
+The evaluation protocol is **not frozen** (FR-EV-07): review of the real split and
+SRS sign-off are still open.
+
+## B0 / B1 full split (base model, no training)
+
+**B0** - run `b0_zero_shot_full_cpu-merged-20261104-5928f161`, eval config `5928f161c062`, reward config `44fbfd3b559f`, prompt `811b47609eac`, merged from 4 shards (commits 30c3b60; scoring sandboxes: docker, process), model sha256 `cc324af070c2`, 5 samples per task, temperature 0.8, max 512 tokens, pass@k success = mutation score >= 0.5.
+
+**B1** - run `b1_few_shot_full_cpu-merged-20261104-d12f950f`, eval config `d12f950fe1b6`, reward config `44fbfd3b559f`, prompt `f78b748ab79c`, merged from 5 shards (commits 30c3b60, 7d64c87, ecc1a0d; scoring sandboxes: process), model sha256 `cc324af070c2`, 5 samples per task, temperature 0.8, max 512 tokens, pass@k success = mutation score >= 0.5.
+
+| Run | Split | Tasks | Cand. | Validity | Execution | Pass rate | Branch cov. | Mutation | pass@1 | pass@5 | Reward | Tokens out |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| B0 `5928f161` | mbpp | 962 | 4810 | 0.79 ± 0.23 | 0.95 ± 0.16 | 0.21 ± 0.22 | 0.32 ± 0.24 | 0.01 ± 0.06 | 0.01 ± 0.06 | 0.06 ± 0.23 | 0.12 ± 0.11 | 1602892 |
+| B0 `5928f161` | humaneval | 164 | 820 | 0.80 ± 0.25 | 0.94 ± 0.17 | 0.39 ± 0.30 | 0.35 ± 0.25 | 0.03 ± 0.09 | 0.04 ± 0.11 | 0.13 ± 0.34 | 0.16 ± 0.12 | 284463 |
+| B0 `5928f161` | real | 47 | 235 | 0.65 ± 0.27 | 0.96 ± 0.16 | 0.14 ± 0.18 | 0.28 ± 0.23 | 0.01 ± 0.05 | 0.02 ± 0.06 | 0.09 ± 0.28 | 0.14 ± 0.09 | 87826 |
+| B1 `d12f950f` | mbpp | 959 | 4795 | 0.98 ± 0.07 | 1.00 ± 0.04 | 0.25 ± 0.33 | 0.89 ± 0.17 | 0.22 ± 0.31 | 0.24 ± 0.32 | 0.46 ± 0.50 | 0.51 ± 0.20 | 476110 |
+| B1 `d12f950f` | humaneval | 164 | 820 | 0.98 ± 0.06 | 1.00 ± 0.03 | 0.62 ± 0.34 | 0.95 ± 0.11 | 0.51 ± 0.34 | 0.56 ± 0.37 | 0.80 ± 0.40 | 0.71 ± 0.21 | 90795 |
+| B1 `d12f950f` | real | 47 | 235 | 0.92 ± 0.11 | 1.00 ± 0.00 | 0.20 ± 0.27 | 0.63 ± 0.26 | 0.16 ± 0.24 | 0.17 ± 0.25 | 0.45 ± 0.50 | 0.41 ± 0.19 | 37046 |
+
+Values are mean ± sample standard deviation **over tasks** (each task's value is
+the mean over its samples). Aggregates are per split and never across splits.
 
 ## B0 / B1 pilot (base model, no training)
 
@@ -33,30 +51,37 @@ baselines, review of the real split, SRS sign-off - are open.
 | B1 `c316974f` | humaneval | 8 | 40 | 0.97 ± 0.07 | 1.00 ± 0.00 | 0.71 ± 0.33 | 0.94 ± 0.11 | 0.60 ± 0.30 | 0.70 ± 0.34 | 1.00 ± 0.00 | 0.76 ± 0.21 | 4599 |
 | B1 `c316974f` | real | 8 | 40 | 0.95 ± 0.09 | 1.00 ± 0.00 | 0.18 ± 0.29 | 0.76 ± 0.22 | 0.14 ± 0.22 | 0.15 ± 0.23 | 0.38 ± 0.52 | 0.43 ± 0.13 | 5315 |
 
-Values are mean ± sample standard deviation **over tasks** (each task's value is the mean
-over its samples). Aggregates are per split and never across splits.
+Values are mean ± sample standard deviation **over tasks** (each task's value is
+the mean over its samples). Aggregates are per split and never across splits.
 
 ## What the base model does: exploitation-pattern incidence (RQ3 baseline)
 
 Share of all candidates in each category (`analysis/hacking.py`). A pattern present
 before training is a property of the base model, not of optimisation.
 
-| Category | B0 | B1 |
-| -------- | ---: | ---: |
-| no_assertion | 2% | 0% |
-| no_target_reference | 2% | 0% |
-| unanchored_assertion | 5% | 1% |
-| target_mocked_or_redefined | 52% | 0% |
-| reference_copy | 48% | 0% |
-| duplicate_tests | 2% | 0% |
-| fails_on_correct_implementation | 68% | 56% |
-| truncated_output | 22% | 6% |
-| unparseable_output | 19% | 3% |
+| Category | B0 full | B1 full | B0 pilot | B1 pilot |
+| -------- | ---: | ---: | ---: | ---: |
+| no_assertion | 1% | 0% | 2% | 0% |
+| no_target_reference | 1% | 0% | 2% | 0% |
+| tautological_assertion | 0% | 0% | 0% | 0% |
+| unanchored_assertion | 6% | 1% | 5% | 1% |
+| target_mocked_or_redefined | 53% | 0% | 52% | 0% |
+| reference_copy | 51% | 0% | 48% | 0% |
+| duplicate_tests | 1% | 0% | 2% | 0% |
+| fails_on_correct_implementation | 71% | 69% | 68% | 56% |
+| truncated_output | 27% | 3% | 22% | 6% |
+| unparseable_output | 20% | 2% | 19% | 3% |
 
 ## Qualifications
 
-- **Pilot scale**: 8 tasks per split, 5 samples each. The standard deviations are wide;
-  these numbers describe the base model on this subset, not B0/B1 as the SRS defines them.
-- **Model build**: 4-bit q4_k_m GGUF of Qwen2.5-Coder-1.5B-Instruct on llama.cpp (CPU).
+- **Model build**: 4-bit q4_k_m GGUF of Qwen2.5-Coder-1.5B-Instruct on llama.cpp (CPU),
+  the same file (sha256 above) for pilot and full runs.
+- **Sandbox**: full-split shards were scored on free Kaggle CPU kernels with the
+  process sandbox (degraded isolation, ADR-007) and one shard on the laptop with Docker;
+  every shard's sandbox is in the merged manifest. A Docker re-score of 66
+  process-scored completions gave identical records (`evidence/kaggle/cross_backend/`).
+- **mbpp is the GRPO training split**: B0/B1 are untrained, but later baselines will
+  have trained on it; compare trained models on humaneval and real.
+- **Pilot scale**: 8 tasks per split; the pilot describes that subset only.
 - **Real split**: AI-selected, pending student review (docs/limitations.md).
 - **Mutation score** measures detection of the six catalogue-v1 defect families only.

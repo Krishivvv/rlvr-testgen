@@ -1,0 +1,23 @@
+# REDUCED-SCALE PILOT evaluation: the policy trained by configs/training/pilot05_grpo_b3.yaml (seed 1).
+# Same harness, prompt (zero-shot), reward, decoding and seeds as B0
+# (b0_full*.yaml), on the HELD-OUT splits only (mbpp is the training split).
+# Generated with transformers on a free Kaggle CPU kernel (fp32).
+eval:
+  name: pilot05_b3
+  baseline: pilot05-B3
+  prompt: configs/prompts/zero_shot.yaml
+  reward: configs/reward/default.yaml
+  splits: [real, humaneval]
+  tasks_per_split: null
+  selection_seed: 20261026
+  samples_per_task: 5
+  pass_threshold: 0.5
+  decoding:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1234
+  generator:
+    backend: transformers
+    model_id: Qwen/Qwen2.5-Coder-0.5B-Instruct
+    adapters: experiments/pilot05_b3-seed1/adapters

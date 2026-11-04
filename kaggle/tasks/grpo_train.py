@@ -42,14 +42,21 @@ def main() -> int:
     parser.add_argument("config", help="grpo_b3 or grpo_b4")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--smoke", action="store_true", help="keep the config's smoke subset")
+    parser.add_argument(
+        "--allow-cpu",
+        action="store_true",
+        help="run without a GPU (reduced-scale pilot configs only)",
+    )
+    parser.add_argument("--max-steps", type=int, help="override for a timing run")
+    parser.add_argument("--hours", type=float, default=SESSION_BUDGET_S / 3600)
     args = parser.parse_args()
     setup(["trl", "peft"])
     save_environment()
     import torch
     import yaml
 
-    if not torch.cuda.is_available():
-        log("NO GPU: refusing to run GRPO on CPU here")
+    if not torch.cuda.is_available() and not args.allow_cpu:
+        log("NO GPU: refusing to run GRPO on CPU here (pass --allow-cpu for a pilot config)")
         return 2
     from rlvr_testgen.training.grpo import train
     from rlvr_testgen.training.monitor import MonitorConfig, StepMetrics, evaluate
@@ -62,8 +69,11 @@ def main() -> int:
     )
     run_dir = OUT / run_name
 
-    warm = REPO / str(config["model"]["warm_start"])
-    if not warm.exists():
+    warm_start = str(config["model"]["warm_start"])
+    warm = REPO / warm_start
+    # Only a repository path (B2's adapters) is fetched from an attached output;
+    # a Hub id is resolved by RLVR_MODEL_OVERRIDES (models/resolve.py).
+    if warm_start.startswith("experiments/") and not warm.exists():
         attached = find_input("**/b2_sft/adapters/adapter_config.json")
         if attached is None:
             log("B2 adapters not attached: attach the rlvr-sft-b2 kernel output")
@@ -86,7 +96,8 @@ def main() -> int:
         output_dir=str(run_dir),
         resume_from_checkpoint=resume,
         seed=seed,
-        time_budget_s=SESSION_BUDGET_S,
+        max_steps=args.max_steps,
+        time_budget_s=args.hours * 3600,
     )
     (run_dir / "train_result.json").write_text(json.dumps(result, indent=2, default=str))
 

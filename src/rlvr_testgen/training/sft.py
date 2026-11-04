@@ -76,9 +76,12 @@ def train_sft(
     cuda = torch.cuda.is_available()
     bf16 = cuda and torch.cuda.is_bf16_supported()
     dtype = (torch.bfloat16 if bf16 else torch.float16) if cuda else torch.float32
-    tokenizer = AutoTokenizer.from_pretrained(config["base_model"])
+    from rlvr_testgen.models.resolve import resolve_model
+
+    base = resolve_model(str(config["base_model"]))
+    tokenizer = AutoTokenizer.from_pretrained(base)
     model = AutoModelForCausalLM.from_pretrained(
-        config["base_model"], dtype=dtype, device_map={"": 0} if cuda else None
+        base, dtype=dtype, device_map={"": 0} if cuda else None
     )
     args = SFTConfig(
         output_dir=output_dir,

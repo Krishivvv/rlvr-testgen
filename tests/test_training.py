@@ -292,3 +292,17 @@ def test_reward_log_batches_are_the_monitor_inputs() -> None:
     assert row["group_std_mean"] == pytest.approx(0.5)  # only group p has two measured
     assert row["mutation_mean"] == pytest.approx(0.375)
     StepMetrics.from_mapping({"step": 1, **row})  # the monitor accepts it
+
+
+def test_model_overrides_map_hub_ids_to_local_directories(tmp_path: Path) -> None:
+    from rlvr_testgen.models.resolve import describe_source, resolve_model
+
+    (tmp_path / "model.safetensors").write_bytes(b"weights")
+    env = {"RLVR_MODEL_OVERRIDES": f"Qwen/a={tmp_path}; Qwen/b = /x/b ;junk"}
+    assert resolve_model("Qwen/a", env) == str(tmp_path)
+    assert resolve_model("Qwen/b", env) == "/x/b"
+    assert resolve_model("Qwen/c", env) == "Qwen/c"
+    source = describe_source("Qwen/a", env)
+    assert source["loaded_from"] == str(tmp_path)
+    assert source["weights_sha256"] is not None
+    assert describe_source("Qwen/c", {})["weights_sha256"] is None
