@@ -33,6 +33,10 @@ KERNELS: dict[str, dict[str, object]] = {
     # Needs --task-args "grpo_b3|grpo_b4 [--seed N]" and --resume-from the B2 kernel
     # (and, to continue, this kernel's own previous output).
     "grpo-train": {"task": "grpo_train", "args": [], "gpu": True},
+    # --task-args "grpo_b3 grpo_b4 --seed 1" --resume-from the B2 kernel: one T4 each.
+    "grpo-pair": {"task": "grpo_pair", "args": [], "gpu": True},
+    # --task-args "--configs b0_gpu b1_gpu": held-out evaluation on the T4s.
+    "gpu-eval": {"task": "baselines", "args": [], "gpu": True},
     # Needs --task-args "CONFIG K/N [--smoke]" and a distinct --slug per shard.
     # Reduced-scale pilot on CPU kernels (no GPU, no internet needed).
     # pilot-train: --task-args "pilot05_grpo_b3 --seed 1 --allow-cpu"
