@@ -5,8 +5,8 @@
 A free Kaggle GPU session has two T4s, and each run fits on one. Each run is
 an ordinary ``grpo_train.py`` process with its own GPU and its own sandbox users,
 so neither run's sandbox sweep can reach the other's measurements. Each run's
-log goes to /kaggle/working/<config>-seed<N>.log; see grpo_train.py for the run's
-warm start, resume, deadline and monitor behaviour.
+output goes to /kaggle/working/<config>-seed<N>.log and the live kernel log; see
+grpo_train.py for the run's warm start, resume, deadline and monitor behaviour.
 """
 
 from __future__ import annotations
@@ -14,9 +14,21 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from common import OUT, log, save_environment, setup
+
+
+def _tee(process: subprocess.Popen[str], path: Path, prefix: str) -> None:
+    """Each run's output to its own file AND, prefixed, to the live kernel log, so
+    a run that dies is visible at once instead of when the session ends."""
+    assert process.stdout is not None
+    with path.open("a", encoding="utf-8") as sink:
+        for line in process.stdout:
+            sink.write(line)
+            sink.flush()
+            print(prefix + line, end="", flush=True)
 
 
 def main() -> int:
@@ -36,7 +48,6 @@ def main() -> int:
         if args.max_steps:
             command += ["--max-steps", str(args.max_steps)]
         path = OUT / f"{config}-seed{args.seed}.log"
-        sink = path.open("a", encoding="utf-8")
         log(f"GPU {device}: {config} seed {args.seed} -> {path.name}")
         process = subprocess.Popen(
             command,
@@ -46,16 +57,20 @@ def main() -> int:
                 "RLVR_SANDBOX_USER_PREFIX": f"rlvr{device}sb",
                 "PYTHONUNBUFFERED": "1",
             },
-            stdout=sink,
+            stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
         )
-        runs.append((config, process, sink, path))
+        tee = threading.Thread(target=_tee, args=(process, path, f"[{config}] "), daemon=True)
+        tee.start()
+        runs.append((config, process, tee))
     status = 0
-    for config, process, sink, path in runs:
+    for config, process, tee in runs:
         code = process.wait()
-        sink.close()
+        tee.join(timeout=30)
         log(f"{config}: exit {code}")
-        print(path.read_text(encoding="utf-8", errors="replace")[-2500:], flush=True)
         status = status or code
     return status
 
