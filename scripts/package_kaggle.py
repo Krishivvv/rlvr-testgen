@@ -21,7 +21,6 @@ import json
 import subprocess
 import sys
 import tarfile
-import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -62,8 +61,16 @@ def _download_wheels(dest: Path) -> list[Path]:
 
 def package(out: Path, owner: str, slug: str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
-    wheel_dir = Path(tempfile.mkdtemp(prefix="rlvr-wheels-"))
-    wheels = _download_wheels(wheel_dir)
+    # A local cache (gitignored, under dist/) so packaging does not depend on
+    # PyPI being reachable; delete it to refresh the pinned wheels.
+    cache = REPO / "dist" / "kaggle" / "wheels"
+    have = {w.name.split("-")[0].lower() for w in cache.glob("*.whl")}
+    wanted = {r.split("==")[0].lower() for r in WHEELS}
+    if wanted <= have:
+        wheels = sorted(cache.glob("*.whl"))
+    else:
+        cache.mkdir(parents=True, exist_ok=True)
+        wheels = _download_wheels(cache)
     files = [f for f in _git("ls-files", "-z").split("\0") if f]
     files += sorted(
         str(p.relative_to(REPO)).replace("\\", "/")
