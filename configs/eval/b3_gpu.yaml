@@ -3,7 +3,7 @@
 # are the q4_k_m GGUF on CPU; quantisation can change behaviour, so those numbers
 # are not mixed with these.) Same reward, decoding, seeds and selection throughout.
 eval:
-  name: b3_gpu
+  name: b3_gpu_s1
   baseline: B3
   prompt: configs/prompts/zero_shot.yaml
   reward: configs/reward/default.yaml

@@ -317,3 +317,24 @@ def test_adapter_chain_keeps_order_and_resolves_paths() -> None:
     assert Path(single[0]).is_absolute()
     chain = adapter_chain({"adapters": ["experiments/b2/adapters", "experiments/b3/adapters"]})
     assert [Path(p).parent.name for p in chain] == ["b2", "b3"]  # B2 merges first
+
+
+def test_paired_bootstrap_interval_brackets_a_known_difference() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "make_training_results", REPO / "scripts/make_training_results.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    a = {f"t{i}": 0.5 + (i % 3) * 0.1 for i in range(60)}
+    b = {f"t{i}": 0.3 + (i % 3) * 0.1 for i in range(60)}
+    same = module.paired_bootstrap(a, b, resamples=500)
+    assert same["mean_difference"] == pytest.approx(0.2)
+    assert same["ci95_low"] == pytest.approx(0.2)  # constant difference: no spread
+    noisy = module.paired_bootstrap({**a, "x": 1.0}, {**b, "x": 0.0}, resamples=500)
+    assert noisy["ci95_low"] < noisy["mean_difference"] < noisy["ci95_high"]
+    assert module.rolling([1.0, 2.0, 3.0], 2) == [1.0, 1.5, 2.5]
+    with pytest.raises(ValueError, match="no shared"):
+        module.paired_bootstrap({"a": 1.0}, {"b": 1.0})
