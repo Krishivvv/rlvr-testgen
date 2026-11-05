@@ -78,6 +78,15 @@ class TestExtraction:
         assert "side effect" not in code
         ast.parse(code)
 
+    def test_a_method_gets_a_message_saying_what_to_do(self) -> None:
+        source = "class Maths:\n    def square(self, x):\n        return x * x\n"
+        with pytest.raises(pipeline.ExtractionError, match="method inside class Maths"):
+            pipeline.extract_function(source, "square")
+
+    def test_no_functions_at_all_is_said_plainly(self) -> None:
+        with pytest.raises(pipeline.ExtractionError, match="No functions found"):
+            pipeline.extract_function("x = 5\n", "x")
+
     def test_syntax_error_is_reported_not_raised_raw(self) -> None:
         with pytest.raises(pipeline.ExtractionError, match="not valid Python"):
             pipeline.extract_function("def broken(:\n", "broken")
@@ -324,6 +333,19 @@ class TestReport:
         assert by_name["test_good"]["message"] == []
         assert by_name["test_bad"]["outcome"] == "failed"
         assert any("sign_label(5)" in line for line in by_name["test_bad"]["message"])
+
+    @requires_sandbox
+    def test_a_missing_package_is_reported_with_its_name(self) -> None:
+        function = "import numpy as np\n\ndef mean(xs):\n    return np.mean(xs)\n"
+        tests = "def test_a():\n    assert mean([1, 2]) == 1.5\n"
+        executor = make_executor()
+        try:
+            rows = run_report(tests, function, "mean", executor)
+        finally:
+            executor.close()
+        assert rows is not None
+        assert rows[0]["outcome"] == "error"
+        assert any("No module named 'numpy'" in line for line in rows[0]["message"])
 
     @requires_sandbox
     def test_a_real_run_includes_it(self) -> None:

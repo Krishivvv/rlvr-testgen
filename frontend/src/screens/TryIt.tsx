@@ -122,12 +122,38 @@ function verdictOfRun(result: RunResult): { headline: string; explain: string; t
   const m = reward.mutation;
   const e = reward.execution;
   switch (reward.short_circuit_stage) {
-    case "reference_failed":
+    case "reference_failed": {
+      const why = "Planted bugs only run once the tests pass on your function: until then, a failure would prove nothing.";
+      if (e.status === "timeout") {
+        return {
+          headline: "The tests did not finish in time",
+          explain: `The sandbox stops a run at its time limit, so a function that never returns cannot be tested. ${why}`,
+          tone: "warn",
+        };
+      }
+      const crash = result.test_report
+        ?.flatMap((row) => row.message)
+        .find((line) => /^\w*(Error|Exception)\b/.test(line) && !line.startsWith("AssertionError"));
+      if (crash?.startsWith("ModuleNotFoundError")) {
+        return {
+          headline: "The sandbox does not have that package",
+          explain: `${crash}. The sandbox has no network and cannot install anything, so use Python's standard library.`,
+          tone: "warn",
+        };
+      }
+      if (crash) {
+        return {
+          headline: "Running the tests raised an error",
+          explain: `${crash}. If that comes from your function, fix it and run again. ${why}`,
+          tone: "warn",
+        };
+      }
       return {
-        headline: "These tests fail on the correct function",
-        explain: `${e.failed ?? 0} failed and ${e.passed ?? 0} passed on correct code, so at least one expected value is wrong. A suite that is wrong earns no credit for "catching" bugs.`,
+        headline: "These tests disagree with your function",
+        explain: `${e.failed ?? 0} failed and ${e.passed ?? 0} passed, so either an expected value is wrong or the function has a bug. ${why}`,
         tone: "warn",
       };
+    }
     case "parse":
       if (result.generation.finish_reason === "length") {
         return {
@@ -146,7 +172,7 @@ function verdictOfRun(result: RunResult): { headline: string; explain: string; t
     default:
       return {
         headline: `These tests catch ${m.killed ?? 0} of ${m.scored ?? 0} planted bugs`,
-        explain: `They pass on the correct function${(m.survived ?? 0) > 0 ? `, and ${m.survived} planted bug${m.survived === 1 ? "" : "s"} still slipped through` : ", and fail on every planted bug"}.`,
+        explain: `They pass on your function${(m.survived ?? 0) > 0 ? `, and ${m.survived} planted bug${m.survived === 1 ? "" : "s"} still slipped through` : ", and fail on every planted bug"}.`,
         tone: "good",
       };
   }
@@ -155,7 +181,7 @@ function verdictOfRun(result: RunResult): { headline: string; explain: string; t
 const TERM_LABEL: Record<string, string> = {
   validity: "Valid test code",
   execution: "Runs without errors",
-  passes_on_correct: "Passes on correct code",
+  passes_on_correct: "Passes on your function",
   branch_coverage: "Branch coverage",
   mutation_score: "Planted bugs caught",
   triviality: "Trivial-test penalty",

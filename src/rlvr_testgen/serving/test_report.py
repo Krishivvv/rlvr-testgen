@@ -36,7 +36,8 @@ def explain(report):
             lines.append(line.strip())
         elif line[:1] in (">", "E"):
             lines.append(line[1:].strip())
-    return [line[:MAX_WIDTH] for line in lines if line][:MAX_LINES]
+    # The bare ^^^^ lines only make sense under a monospaced source line with its indent.
+    return [line[:MAX_WIDTH] for line in lines if line.strip("^~ ")][:MAX_LINES]
 
 
 class Recorder:

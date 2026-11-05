@@ -162,9 +162,21 @@ def extract_function(source: str, name: str) -> str:
     ]
     target = next((node for node in functions if node.name == name), None)
     if target is None:
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef) and any(
+                isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef) and item.name == name
+                for item in node.body
+            ):
+                raise ExtractionError(
+                    f"'{name}' is a method inside class {node.name}. "
+                    "Tests are written for top-level functions, so move it out of the class."
+                )
         found = [node.name for node in functions]
-        available = f" Functions found: {', '.join(found)}." if found else ""
-        raise ExtractionError(f"No top-level function named '{name}'.{available}")
+        if not found:
+            raise ExtractionError("No functions found. Write one that starts with def.")
+        raise ExtractionError(
+            f"No top-level function named '{name}'. Functions found: {', '.join(found)}."
+        )
 
     keep: list[ast.stmt] = [target]
     pending: list[ast.stmt] = [target]
@@ -317,7 +329,8 @@ def run(
             )
             test_code = extract_code(generation.text).code
             report = None
-            if result.execution and result.execution.get("ran"):
+            # A timed-out suite would only time out again.
+            if result.execution and result.execution.get("status") != "timeout":
                 report = run_report(test_code, function_code, function_name, reward.executor)
     except Exception as exc:
         raise PipelineError(STEP_SANDBOX, f"The sandbox could not run: {exc}") from exc
@@ -359,7 +372,7 @@ def _report_sandbox(
     progress(
         STEP_SANDBOX,
         "completed",
-        f"{execution.get('passed', 0)} passed, {execution.get('failed', 0)} failed on correct code",
+        f"{execution.get('passed', 0)} passed, {execution.get('failed', 0)} failed on your function",
     )
     mutation = result.mutation
     if mutation.get("scored"):
@@ -372,5 +385,5 @@ def _report_sandbox(
         progress(
             STEP_MUTANTS,
             "skipped",
-            f"{len(planted)} planted, not run: the suite failed on the correct function",
+            f"{len(planted)} planted, not run: the tests failed on your function first",
         )

@@ -50,6 +50,18 @@ Point at **What actually ran**: it lists each generated test, whether it passed,
 
 In a check on ten basic functions fixed in advance (factorial, is_prime, grade and so on), 8 of 10 suites were correct on the function, with a mean reward of 0.80. So expect the occasional wrong test. **If a test fails, read the line aloud:** `assert 5 == 3, where 5 = f(1, 2)` means the function returned 5 and the model expected 3. The model got the expected value wrong, and the verifier caught it. That is the system working. Press **Try another sample** for a different attempt.
 
+**What a professor can and cannot type.** These were all run for real on 5 Nov 2026:
+
+| They type | What happens |
+| --------- | ------------ |
+| Any ordinary top-level function | Works, and uses the imports and helpers it needs |
+| A method inside a class | Stops at once, and says to move it out of the class |
+| A function using numpy or another package | The page says the sandbox does not have that package. It has no network and cannot install anything |
+| A function using `input()`, files or the network | The tests fail with that error, shown on the page, because the sandbox blocks them |
+| A function that never returns | Stopped at the time limit, and the page says so |
+| A function that only prints | Runs, but scores low: with no return value there is little to check |
+| Code with a bug in it | The tests fail on it, the error is shown, and the planted bugs are skipped until it is fixed |
+
 ### 3. Show what training changed (about 2 minutes)
 
 Paste this held-out HumanEval function. The Function name box fills itself in.
