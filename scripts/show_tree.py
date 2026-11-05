@@ -19,6 +19,8 @@ NOTES = {
     "src/rlvr_testgen/eval": "the one evaluation path",
     "src/rlvr_testgen/training": "SFT, GRPO, monitor",
     "src/rlvr_testgen/analysis": "reward-hacking analysis",
+    "src/rlvr_testgen/serving": "web API and demo pipeline",
+    "frontend/src": "the web page",
 }
 for name, note in NOTES.items():
     path = ROOT / name
