@@ -545,14 +545,14 @@ divider("How to demonstrate it", "A few minutes, on this laptop, with no GPU and
     ["Plug the laptop in, keep the lid open", "On battery it sleeps after 15 minutes, which stops everything."],
     ["Open Docker Desktop and wait for it to finish starting", "Check with: docker info. The verifier refuses to run model-written code without its sandbox."],
     ["Open a terminal in the rlvr-testgen folder", "cd \"C:\\Projects\\Project 7th Sem\\rlvr-testgen\""],
-    ["Do one full dry run of the command below", "Generate once, then try one function of your own. Close PowerPoint and other heavy programs: the laptop has 8 GB of RAM."],
+    ["Do one full dry run of the command below", "Generate once, then try one function of your own. Close other heavy programs: the laptop has 8 GB of RAM."],
     ["Have these open and ready", "This deck, demo/DEMO_GUIDE.md, and the web app at 127.0.0.1:8000."],
   ], 0.6, 1.65, 12.13, 0.76);
   card(s, 0.6, 5.55, 12.13, 0.85, C.text1);
   s.addText("powershell -ExecutionPolicy Bypass -File demo\\run_app.ps1", { x: 0.85, y: 5.55, w: 11.63, h: 0.85, fontFace: "Courier New", fontSize: 20, color: WHITE, valign: "middle", margin: 0, isTextBox: true, objectName: "Launch command" });
 }
 {
-  const s = slide("DEMO INSTRUCTIONS", "The web app: your professor writes a function, your model tests it",
+  const s = slide("DEMO INSTRUCTIONS", "The web app: your model tests any function",
     "This is a real run of the page on the example function, saved by the app. B3+, the final trained model, wrote tests for 90, 75 and 50. They pass, yet 4 of 19 planted bugs survive: nothing checks 89, 74 or 49, and nothing tests the F grade. Then press Clear and ask the professor to type any basic function. The name box fills itself in, and the What actually ran panel shows each test and its real failure line. In a check on ten basic functions fixed in advance, 8 of 10 suites were correct, so expect the occasional wrong test: read the failure line aloud and press Try another sample. Say plainly that this is the trained adapter converted to run on the CPU, a demonstration, and that the reported results are on the Results screen.");
   shot(s, "web_try.png", 0.6, 1.55, 6.9, 4.95, "Real capture of the web app: B3+ on the example function.", "The Try it screen showing a reward of 0.88, with 15 of 19 planted bugs caught");
   card(s, 7.7, 1.7, 5.03, 4.65);
@@ -588,7 +588,7 @@ divider("How to demonstrate it", "A few minutes, on this laptop, with no GPU and
 {
   {
     const g = slide("DEMO INSTRUCTIONS", "The order to present it in",
-      "Follow this order and you will not need to improvise. If anything fails live, press Show recorded run, which is a real saved run and is labelled as recorded. Results works with nothing running.",
+      "Follow this order and you will not need to improvise. If anything fails live, press Show recorded run, which is a real saved run and is labelled as recorded. Results works with nothing running.");
     table(g, [
       [headCell("#"), headCell("Do"), headCell("Say"), headCell("Time")],
       [cell("1", { bold: true }), cell("Coverage vs mutation: Run it live in the sandbox"), cell("“Same coverage. One suite catches 12 of 13 planted bugs, the other none.”"), cell("20 s")],

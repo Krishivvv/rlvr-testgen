@@ -14,7 +14,7 @@ Everything below runs on the laptop: no GPU and no internet. It was rehearsed en
 powershell -ExecutionPolicy Bypass -File demo\run_app.ps1
 ```
 
-It checks Docker, starts the model and its trained adapters, and opens <http://127.0.0.1:8000>. Check that both dots in the header are green, and that the Policy selector shows B0 to B4+. Rehearsed on 5 Nov 2026. A live run took about 30 seconds. Close PowerPoint and other heavy programs first: this laptop has 8 GB of RAM.
+It checks Docker, starts the model and its trained adapters, and opens <http://127.0.0.1:8000>. Check that both dots in the header are green, and that the Policy selector shows B0 to B4+. Rehearsed on 5 Nov 2026. A live run took about 30 seconds. Close other heavy programs first: this laptop has 8 GB of RAM.
 
 ### 1. Coverage vs mutation (about 20 s)
 
