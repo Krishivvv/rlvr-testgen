@@ -1,0 +1,257 @@
+@import "tailwindcss";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The colour system. Purple is identity; orange is reserved for action, for what
+   is happening now, and for "this needs attention". Surfaces stay neutral. */
+:root {
+  --paper: #f7f5fa;
+  --surface: #ffffff;
+  --sunken: #f2eef8;
+  --ink: #1f1830;
+  --muted: #676078;
+  --faint: #948ea3;
+  --line: #e6e0ee;
+  --line-strong: #d3cbe0;
+  --brand: #5b2fa3;
+  --brand-soft: #efe8fa;
+  --violet: #8b5cf6;
+  --orange: #ff8a32;
+  --orange-soft: #fff0e3;
+  --orange-ink: #b3540a;
+  --good: #1f7a5c;
+  --good-soft: #e3f4ed;
+  --bad: #b3261e;
+  --bad-soft: #fbe9e7;
+  --code-keyword: #5b2fa3;
+  --code-string: #b3540a;
+  --code-number: #7c3aed;
+  --code-comment: #8d8699;
+  --code-def: #1f1830;
+  --shadow: 0 1px 2px rgb(49 20 92 / 0.05), 0 8px 24px -16px rgb(49 20 92 / 0.18);
+}
+
+.dark {
+  --paper: #13101b;
+  --surface: #1b1726;
+  --sunken: #161220;
+  --ink: #eeeaf6;
+  --muted: #a39cb6;
+  --faint: #7b748d;
+  --line: #2d2740;
+  --line-strong: #3d3555;
+  --brand: #b197fc;
+  --brand-soft: #2a2144;
+  --violet: #a78bfa;
+  --orange: #ff8a32;
+  --orange-soft: #3a2415;
+  --orange-ink: #ffad66;
+  --good: #5fd3a8;
+  --good-soft: #15302a;
+  --bad: #ff8a80;
+  --bad-soft: #3a1b1a;
+  --code-keyword: #b99dff;
+  --code-string: #ffad66;
+  --code-number: #c4b5fd;
+  --code-comment: #7b748d;
+  --code-def: #eeeaf6;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -16px rgb(0 0 0 / 0.6);
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-violet: var(--violet);
+  --color-orange: var(--orange);
+  --color-orange-soft: var(--orange-soft);
+  --color-orange-ink: var(--orange-ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-aubergine: #23103f;
+  --color-aubergine-2: #31185a;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --shadow-card: var(--shadow);
+  --radius-card: 10px;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  overflow-y: scroll;
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* A small uppercase label, used for section markers and instrument readouts. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.enter {
+  animation: enter 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* An honest "working" indicator: motion with no claimed percentage. */
+.indeterminate {
+  position: relative;
+  overflow: hidden;
+  background: var(--orange-soft);
+}
+
+.indeterminate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: var(--orange);
+  border-radius: inherit;
+  animation: slide 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A tile for a bug that was planted but never run. */
+.hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--line-strong) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* CodeMirror, drawn from the same tokens so both themes follow. */
+.tok-keyword {
+  color: var(--code-keyword);
+  font-weight: 500;
+}
+.tok-string {
+  color: var(--code-string);
+}
+.tok-number {
+  color: var(--code-number);
+}
+.tok-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.tok-def {
+  color: var(--code-def);
+  font-weight: 600;
+}
+.tok-operator {
+  color: var(--muted);
+}
+
+/* Ligatures would show != as a symbol Python does not have. */
+.font-mono,
+code,
+.cm-editor,
+.cm-editor * {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+.cm-editor {
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.cm-editor.cm-focused {
+  outline: none !important;
+}
+
+.cm-gutters {
+  background: transparent !important;
+  border-right: 1px solid var(--line) !important;
+  color: var(--faint) !important;
+}
+
+.cm-activeLine,
+.cm-activeLineGutter {
+  background: color-mix(in srgb, var(--brand-soft) 45%, transparent) !important;
+}
+
+.cm-cursor {
+  border-left-color: var(--orange) !important;
+  border-left-width: 2px !important;
+}
+
+.cm-selectionBackground,
+.cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--violet) 26%, transparent) !important;
+}
+
+.cm-scroller {
+  line-height: 1.65;
+}

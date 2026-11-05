@@ -24,6 +24,7 @@ trainer must not learn from it (``sandbox/result.py``, Status contract).
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -182,8 +183,18 @@ class CompositeReward:
         function_code: str,
         function_name: str,
         extract: bool = True,
+        on_stage: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> RewardResult:
-        """Score one completion (or, with ``extract=False``, raw test code)."""
+        """Score one completion (or, with ``extract=False``, raw test code).
+
+        ``on_stage`` is told when each real stage is reached, so a caller can show
+        progress; it has no effect on the score.
+        """
+
+        def stage_reached(name: str, **info: Any) -> None:
+            if on_stage is not None:
+                on_stage(name, info)
+
         timings: dict[str, float] = {}
         started = time.perf_counter()
 
@@ -201,6 +212,7 @@ class CompositeReward:
             tolerance_bound=self.config.tolerance_bound,
         )
         timings["static_s"] = time.perf_counter() - started
+        stage_reached("analysed", parses=inventory.parses, tests=inventory.test_function_count)
 
         stage: str | None = None
         measurement: SuiteMeasurement | None = None
@@ -214,6 +226,8 @@ class CompositeReward:
             mutant_started = time.perf_counter()
             mutant_set = self.engine.derive(function_code)
             timings["mutant_set_s"] = time.perf_counter() - mutant_started
+            stage_reached("mutants_planted", mutants=mutant_set.mutants)
+            stage_reached("sandbox_started")
             measurement = measure_suite(
                 code,
                 function_code,
@@ -227,6 +241,7 @@ class CompositeReward:
             timings["container_s"] = measurement.container_seconds
             timings["reference_run_s"] = measurement.reference_seconds
             timings["mutants_run_s"] = measurement.mutation.duration_s
+            stage_reached("sandbox_finished")
             if measurement.harness_failure:
                 stage = STAGE_HARNESS
             elif not measurement.execution.all_passed:

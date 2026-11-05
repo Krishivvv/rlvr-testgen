@@ -1,6 +1,6 @@
 # Front end: what a demo UI would need
 
-Written to help you write the prompt for a front end. Nothing here has been built.
+**Now built.** Launch it with `demo\run_app.ps1`; see the README's "Web app" section and [ADR-008](adr/adr-008-local-web-ui.md). This page is kept as the requirements it was built from.
 
 ## Is a front end needed?
 

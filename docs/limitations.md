@@ -13,7 +13,7 @@ This page lists every known way the results of this project could mislead. Each 
 | Supervised fine-tuning (B2) | **Run** on the T4, one run. |
 | GRPO (B3) and ablation (B4) | **Run** with fewer than the SRS's three seeds; see `results_training.md` for how many. At the planned learning rate (5e-6) the policy barely moved (KL about 1e-4), so those runs do not properly test the reward. |
 | B3/B4 at 5e-5 | **A post-hoc change,** made after seeing the result above, using training logs and validation data. Reported separately as B3+ and B4+. |
-| A serving UI | Command-line form only (FR-SR-07). |
+| A serving UI | **Built:** a local web app and a command-line form (FR-SR-07). The live screen runs the 4-bit build with B0 to B4+ selectable; the trained adapters are converted to run on it, which is a different build from the one evaluated. Live results are demonstrations, not measurements. |
 
 **The real split has been seen.** It has now been reported several times, so it is evidence, not a pristine test set. Decisions were made on training logs and validation data, but the person making them had seen its results.
 
@@ -52,7 +52,7 @@ This page lists every known way the results of this project could mislead. Each 
 
    Every such record says `sandbox_backend: process`, and every manifest carries the isolation report. Evidence that this does not change what is measured:
    - the full sandbox, metric, reward and audit suites pass on this backend on Kaggle (214 passed);
-   - re-scoring 266 sampled Kaggle completions under Docker gave identical records (`evidence/kaggle/cross_backend/`).
+   - re-scoring 426 sampled Kaggle completions under Docker gave identical records (`evidence/kaggle/cross_backend/`).
 
    That is a small sample, not a proof of equivalence.
 5. **Different builds are not comparable.** The full-split baselines used the 4-bit GGUF through llama.cpp; B0 to B4 in `results_training.md` used fp16 through transformers. B0's HumanEval mutation score is 0.03 on the first and 0.15 on the second, so build or serving path matters a lot, and the two sets of numbers must not be mixed.

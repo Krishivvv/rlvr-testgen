@@ -217,8 +217,14 @@ ATTEMPTS = [
     (
         "Kaggle GPU",
         "rlvr-b3b4-lr5e5-s2",
-        "In progress at time of writing",
-        "Second seed at 5e-5. Not part of any reported result unless the results file lists it.",
+        "Done",
+        "B3+ and B4+ at 5e-5, seed 2, 500 steps each.",
+    ),
+    (
+        "Kaggle GPU",
+        "rlvr-eval-lr5e5-s2",
+        "Done",
+        "Second seed. Reported: B3+ and B4+ now average two seeds; see results_training.md.",
     ),
     ("Recheck", None, None, None),
     ("Laptop", "scripts/audit_runs.py over all evaluation runs", "Done", "See the table below."),

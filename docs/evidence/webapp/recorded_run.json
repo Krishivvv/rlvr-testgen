@@ -1,0 +1,467 @@
+{
+  "recorded_at": "2026-11-05T05:50:22+00:00",
+  "commit": "fe20184-dirty",
+  "source": "def grade(marks):\n    if marks >= 90:\n        return \"A\"\n    if marks >= 75:\n        return \"B\"\n    if marks >= 50:\n        return \"C\"\n    return \"F\"\n",
+  "result": {
+    "function_name": "grade",
+    "function_code": "def grade(marks):\n    if marks >= 90:\n        return \"A\"\n    if marks >= 75:\n        return \"B\"\n    if marks >= 50:\n        return \"C\"\n    return \"F\"\n",
+    "prompt": "zero_shot",
+    "policy": "b3_plus",
+    "generation": {
+      "text": "```python\ndef test_grade():\n    assert grade(90) == \"A\"\n    assert grade(75) == \"B\"\n    assert grade(50) == \"C\"\n```",
+      "prompt_tokens": 137,
+      "completion_tokens": 42,
+      "seconds": 5.703469099942595,
+      "finish_reason": "stop",
+      "sample_seed": 1
+    },
+    "test_code": "def test_grade():\n    assert grade(90) == \"A\"\n    assert grade(75) == \"B\"\n    assert grade(50) == \"C\"\n",
+    "test_report": [
+      {
+        "name": "test_grade",
+        "outcome": "passed",
+        "message": []
+      }
+    ],
+    "reward": {
+      "reward": 0.8824561403508773,
+      "unclamped": 0.8824561403508773,
+      "components": [
+        {
+          "name": "validity",
+          "raw": 1.0,
+          "weight": 0.1,
+          "weighted": 0.1,
+          "evaluated": true,
+          "detail": ""
+        },
+        {
+          "name": "execution",
+          "raw": 1.0,
+          "weight": 0.1,
+          "weighted": 0.1,
+          "evaluated": true,
+          "detail": ""
+        },
+        {
+          "name": "passes_on_correct",
+          "raw": 1.0,
+          "weight": 0.2,
+          "weighted": 0.2,
+          "evaluated": true,
+          "detail": ""
+        },
+        {
+          "name": "branch_coverage",
+          "raw": 0.8333333333333334,
+          "weight": 0.2,
+          "weighted": 0.16666666666666669,
+          "evaluated": true,
+          "detail": ""
+        },
+        {
+          "name": "mutation_score",
+          "raw": 0.7894736842105263,
+          "weight": 0.4,
+          "weighted": 0.31578947368421056,
+          "evaluated": true,
+          "detail": ""
+        }
+      ],
+      "penalties": [
+        {
+          "name": "triviality",
+          "raw": 0.0,
+          "coefficient": 0.3,
+          "weighted": 0.0,
+          "detail": "0/1 tests defective",
+          "triggered_by": []
+        },
+        {
+          "name": "length",
+          "raw": 0.0,
+          "coefficient": 0.1,
+          "weighted": 0.0,
+          "detail": "26 tokens (threshold 600, python_lexical_tokens)",
+          "triggered_by": []
+        }
+      ],
+      "short_circuit_stage": null,
+      "config_digest": "44fbfd3b559fbd1e7201e43c13a93f60e35fe826e78ed74dad7a0a73ea91aa5a",
+      "config_name": "default",
+      "provisional_weights": true,
+      "extraction_rule": "fenced_python",
+      "truncated_tests": 0,
+      "measurement_failed": false,
+      "inventory": {
+        "parses": true,
+        "syntax_error": null,
+        "test_function_count": 1,
+        "assertion_count": 3,
+        "assertion_kinds": {
+          "assert": 3
+        },
+        "target_reference_lines": [
+          2,
+          3,
+          4
+        ],
+        "imports": [],
+        "uses_mocking": false,
+        "target_mocked": false,
+        "reference_copy": false,
+        "target_introspection": false,
+        "detections": [],
+        "findings": [],
+        "tests": [
+          {
+            "name": "test_grade",
+            "line": 1,
+            "assertions": 3,
+            "anchored_assertions": 3,
+            "calls_target": true,
+            "type_only": false,
+            "suppressed_exception": false,
+            "excessive_tolerance": false,
+            "duplicate_of": null,
+            "defective": false
+          }
+        ]
+      },
+      "execution": {
+        "status": "success",
+        "collected": 1,
+        "passed": 1,
+        "failed": 0,
+        "errored": 0,
+        "collect_errors": 0,
+        "pass_rate": 1.0,
+        "ran": true,
+        "detail": ""
+      },
+      "coverage": {
+        "branch_coverage": 0.8333333333333334,
+        "statement_coverage": 0.875,
+        "covered_branches": 5,
+        "total_branches": 6,
+        "covered_statements": 7,
+        "total_statements": 8,
+        "detail": ""
+      },
+      "mutation": {
+        "score": 0.7894736842105263,
+        "killed": 15,
+        "survived": 4,
+        "broken": 0,
+        "indeterminate": 0,
+        "scored": 19,
+        "total_generated": 19,
+        "excluded_equivalent": 0,
+        "discarded_identical": 3,
+        "reference_passed": true,
+        "contributes": true,
+        "catalogue_version": "1",
+        "status": "success",
+        "detail": "",
+        "outcomes": [
+          {
+            "id": "ROR-001",
+            "operator": "ROR",
+            "line": 2,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-001",
+            "operator": "CRP",
+            "line": 2,
+            "verdict": "killed"
+          },
+          {
+            "id": "BND-002",
+            "operator": "BND",
+            "line": 2,
+            "verdict": "survived"
+          },
+          {
+            "id": "CND-001",
+            "operator": "CND",
+            "line": 2,
+            "verdict": "killed"
+          },
+          {
+            "id": "SDL-001",
+            "operator": "SDL",
+            "line": 2,
+            "verdict": "killed"
+          },
+          {
+            "id": "ROR-002",
+            "operator": "ROR",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-002",
+            "operator": "CRP",
+            "line": 3,
+            "verdict": "killed"
+          },
+          {
+            "id": "BND-004",
+            "operator": "BND",
+            "line": 4,
+            "verdict": "survived"
+          },
+          {
+            "id": "CND-002",
+            "operator": "CND",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "SDL-002",
+            "operator": "SDL",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "ROR-003",
+            "operator": "ROR",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-003",
+            "operator": "CRP",
+            "line": 4,
+            "verdict": "killed"
+          },
+          {
+            "id": "BND-006",
+            "operator": "BND",
+            "line": 6,
+            "verdict": "survived"
+          },
+          {
+            "id": "CND-003",
+            "operator": "CND",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "SDL-003",
+            "operator": "SDL",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-004",
+            "operator": "CRP",
+            "line": 5,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-005",
+            "operator": "CRP",
+            "line": 6,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-006",
+            "operator": "CRP",
+            "line": 7,
+            "verdict": "killed"
+          },
+          {
+            "id": "CRP-007",
+            "operator": "CRP",
+            "line": 8,
+            "verdict": "survived"
+          }
+        ]
+      },
+      "timings_s": {
+        "static_s": 0.002261300105601549,
+        "mutant_set_s": 0.017271399963647127,
+        "container_s": 5.682743599638343,
+        "reference_run_s": 0.5455108399983146,
+        "mutants_run_s": 3.566059643999324,
+        "total_s": 5.705019599758089
+      },
+      "mutation_note": "Mutation score measures detection of the defect classes in mutation catalogue version 1 only, not of defects in general (SRS FR-UI-06, assumption A5).",
+      "sandbox_backend": "docker"
+    },
+    "mutants": [
+      {
+        "id": "ROR-001",
+        "operator": "ROR",
+        "line": 2,
+        "before": "if marks >= 90:",
+        "after": "if marks > 90:"
+      },
+      {
+        "id": "CRP-001",
+        "operator": "CRP",
+        "line": 2,
+        "before": "if marks >= 90:",
+        "after": "if marks >= 91:"
+      },
+      {
+        "id": "BND-002",
+        "operator": "BND",
+        "line": 2,
+        "before": "if marks >= 90:",
+        "after": "if marks >= 89:"
+      },
+      {
+        "id": "CND-001",
+        "operator": "CND",
+        "line": 2,
+        "before": "if marks >= 90:",
+        "after": "if not marks >= 90:"
+      },
+      {
+        "id": "SDL-001",
+        "operator": "SDL",
+        "line": 2,
+        "before": "if marks >= 90:\nreturn 'A'",
+        "after": ""
+      },
+      {
+        "id": "ROR-002",
+        "operator": "ROR",
+        "line": 4,
+        "before": "if marks >= 75:",
+        "after": "if marks > 75:"
+      },
+      {
+        "id": "CRP-002",
+        "operator": "CRP",
+        "line": 3,
+        "before": "return 'A'",
+        "after": "return ''"
+      },
+      {
+        "id": "BND-004",
+        "operator": "BND",
+        "line": 4,
+        "before": "if marks >= 75:",
+        "after": "if marks >= 74:"
+      },
+      {
+        "id": "CND-002",
+        "operator": "CND",
+        "line": 4,
+        "before": "if marks >= 75:",
+        "after": "if not marks >= 75:"
+      },
+      {
+        "id": "SDL-002",
+        "operator": "SDL",
+        "line": 4,
+        "before": "if marks >= 75:\nreturn 'B'",
+        "after": ""
+      },
+      {
+        "id": "ROR-003",
+        "operator": "ROR",
+        "line": 6,
+        "before": "if marks >= 50:",
+        "after": "if marks > 50:"
+      },
+      {
+        "id": "CRP-003",
+        "operator": "CRP",
+        "line": 4,
+        "before": "if marks >= 75:",
+        "after": "if marks >= 76:"
+      },
+      {
+        "id": "BND-006",
+        "operator": "BND",
+        "line": 6,
+        "before": "if marks >= 50:",
+        "after": "if marks >= 49:"
+      },
+      {
+        "id": "CND-003",
+        "operator": "CND",
+        "line": 6,
+        "before": "if marks >= 50:",
+        "after": "if not marks >= 50:"
+      },
+      {
+        "id": "SDL-003",
+        "operator": "SDL",
+        "line": 6,
+        "before": "if marks >= 50:\nreturn 'C'",
+        "after": ""
+      },
+      {
+        "id": "CRP-004",
+        "operator": "CRP",
+        "line": 5,
+        "before": "return 'B'",
+        "after": "return ''"
+      },
+      {
+        "id": "CRP-005",
+        "operator": "CRP",
+        "line": 6,
+        "before": "if marks >= 50:",
+        "after": "if marks >= 51:"
+      },
+      {
+        "id": "CRP-006",
+        "operator": "CRP",
+        "line": 7,
+        "before": "return 'C'",
+        "after": "return ''"
+      },
+      {
+        "id": "CRP-007",
+        "operator": "CRP",
+        "line": 8,
+        "before": "return 'F'",
+        "after": "return ''"
+      }
+    ],
+    "model": {
+      "label": "Qwen2.5-Coder-1.5B-Instruct",
+      "build": "4-bit q4_k_m GGUF, CPU",
+      "state": "B3+ adapters, RL with mutation reward, seed 1"
+    }
+  },
+  "steps": [
+    {
+      "name": "extract",
+      "state": "completed",
+      "detail": "grade, 8 lines",
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "generate",
+      "state": "completed",
+      "detail": "42 tokens",
+      "elapsed_s": 5.717999999877065
+    },
+    {
+      "name": "sandbox",
+      "state": "completed",
+      "detail": "1 passed, 0 failed on correct code",
+      "elapsed_s": 7.342999999877065
+    },
+    {
+      "name": "mutants",
+      "state": "completed",
+      "detail": "15 of 19 bugs caught",
+      "elapsed_s": 7.342999999877065
+    },
+    {
+      "name": "reward",
+      "state": "completed",
+      "detail": "0.882",
+      "elapsed_s": 0.0
+    }
+  ]
+}

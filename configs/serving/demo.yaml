@@ -1,0 +1,61 @@
+# The live demonstration: scripts/generate_tests.py and the web app share these.
+# Low temperature and a fixed seed, so a demo repeats. The base model is the 4-bit
+# GGUF build on the laptop CPU. Live results are never research results (ADR-009).
+demo:
+  # The command line's prompt.
+  prompt: configs/prompts/zero_shot.yaml
+  # Adapters converted by scripts/convert_adapters_to_gguf.py. Not in the repository.
+  adapter_dir: ../_models/adapters
+  adapter_sources:
+    b2_sft: experiments/kaggle_outputs/rlvr-sft-b2/b2_sft/adapters
+    b3plus_s1: experiments/kaggle_outputs/rlvr-b3b4-lr5e5-s1/b3_grpo_lr5e5-seed1/adapters
+    b4plus_s1: experiments/kaggle_outputs/rlvr-b3b4-lr5e5-s1/b4_grpo_coverage_lr5e5-seed1/adapters
+  # What the web page offers. A policy whose adapters are not loaded is not offered.
+  # Trained policies use the prompt they were evaluated with; seed 1 is the first seed run.
+  default_policy: b3_plus
+  web_policies:
+    b0:
+      label: B0
+      name: Untrained, prompt only
+      prompt: configs/prompts/zero_shot.yaml
+      state: untrained
+      adapters: []
+      detail: B0. The untrained model gets the instructions and your function, nothing else.
+    b1:
+      label: B1
+      name: Untrained, 3 worked examples
+      prompt: configs/prompts/few_shot.yaml
+      state: untrained
+      adapters: []
+      detail: B1. The untrained model first sees 3 worked examples from the training split.
+    b2:
+      label: B2
+      name: Fine-tuned
+      prompt: configs/prompts/zero_shot.yaml
+      state: B2 adapter, fine-tuned
+      adapters: [b2_sft]
+      detail: B2. The fine-tuned adapter, converted to run on this CPU.
+    b3_plus:
+      label: B3+
+      name: RL-trained, mutation reward
+      prompt: configs/prompts/zero_shot.yaml
+      state: B3+ adapters, RL with mutation reward, seed 1
+      adapters: [b2_sft, b3plus_s1]
+      detail: B3+, the final trained model. B2 plus the RL adapter trained on the mutation reward, converted to run on this CPU.
+    b4_plus:
+      label: B4+
+      name: RL-trained, coverage reward
+      prompt: configs/prompts/zero_shot.yaml
+      state: B4+ adapters, RL with coverage reward, seed 1
+      adapters: [b2_sft, b4plus_s1]
+      detail: B4+. B2 plus the RL adapter trained on the coverage reward, converted to run on this CPU.
+  server_url: http://127.0.0.1:8089
+  model_label: Qwen2.5-Coder-1.5B-Instruct
+  model_build: 4-bit q4_k_m GGUF, CPU
+  model_short: 4-bit CPU
+  model_state: untrained
+  decoding:
+    temperature: 0.2
+    top_p: 0.95
+    max_new_tokens: 512
+    seed: 1

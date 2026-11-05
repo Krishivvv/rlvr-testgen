@@ -114,3 +114,4 @@ huggingface/
 # Recorded run evidence (summaries, manifests, incidence) is tracked; raw
 # experiment directories stay ignored.
 !docs/evidence/runs/
+frontend/node_modules/

@@ -17,4 +17,8 @@ The Docker re-scores of the 60 are in `b1_shard0_sample60_docker_records.jsonl`.
 - **Re-scored alone: all 5 identical to Kaggle.** So **200 of 200** match, and with the earlier 66, **266 of 266**.
 - **The real runs were not affected.** The Docker-scored runs (B0 shard 3 and both pilots) have 0 signal kills, and the process-sandbox sweep is limited to each worker's own user.
 
+## Higher-rate runs (5 Nov 2026): 160 more records
+
+40 completions drawn at random (seed 20261104) from each of B3+ and B4+, seeds 1 and 2, were re-scored under Docker on the laptop (`gpu_runs_check.json`). **160 of 160** are identical, which makes **426 of 426** in total.
+
 **Hazard to remember:** do not start the tests or the demo while Docker scoring is running.

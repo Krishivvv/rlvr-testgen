@@ -15,3 +15,13 @@ def shipping_band(weight_kg):
     if weight_kg < 20:
         return "standard"
     return "freight"
+
+
+def grade(marks):
+    if marks >= 90:
+        return "A"
+    if marks >= 75:
+        return "B"
+    if marks >= 50:
+        return "C"
+    return "F"

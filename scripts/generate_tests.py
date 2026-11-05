@@ -15,56 +15,49 @@ local llama-server (see docs/training_runbook.md).
 from __future__ import annotations
 
 import argparse
-import ast
+import dataclasses
 import sys
 from pathlib import Path
 
-from rlvr_testgen.data.schema import TestGenExample
 from rlvr_testgen.eval.prompts import PromptTemplate
 from rlvr_testgen.metrics.extraction import extract_code
-from rlvr_testgen.models.generator import DecodingConfig, LlamaCppServerGenerator
+from rlvr_testgen.models.generator import LlamaCppServerGenerator
 from rlvr_testgen.rewards.composite import CompositeReward
-
-REPO = Path(__file__).resolve().parent.parent
+from rlvr_testgen.serving.pipeline import (
+    DemoSettings,
+    ExtractionError,
+    build_task,
+    extract_function,
+    loaded_adapters,
+    lora_scales,
+    prompt_messages,
+)
 
 
 def function_source(path: Path, name: str) -> str:
-    text = path.read_text(encoding="utf-8")
-    tree = ast.parse(text)
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
-            segment = ast.get_source_segment(text, node)
-            if segment:
-                return segment + "\n"
-    raise SystemExit(f"no top-level function {name!r} in {path}")
+    try:
+        return extract_function(path.read_text(encoding="utf-8"), name)
+    except ExtractionError as exc:
+        raise SystemExit(f"{path}: {exc}") from exc
 
 
 def main(argv: list[str] | None = None) -> int:
+    settings = DemoSettings.load()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     parser.add_argument("function")
-    parser.add_argument("--server", default="http://127.0.0.1:8089")
-    parser.add_argument("--prompt", type=Path, default=REPO / "configs/prompts/zero_shot.yaml")
-    parser.add_argument("--max-new-tokens", type=int, default=512)
+    parser.add_argument("--server", default=settings.server_url)
+    parser.add_argument("--prompt", type=Path, default=settings.prompt_path)
+    parser.add_argument("--max-new-tokens", type=int, default=settings.decoding.max_new_tokens)
     args = parser.parse_args(argv)
 
     code = function_source(args.file, args.function)
-    task = TestGenExample(
-        id=f"user/{args.function}",
-        source="real",
-        function_code=code,
-        function_name=args.function,
-        docstring=None,
-        reference_solution=code,
-        reference_tests=None,
-        imports=[],
-    )
+    task = build_task(code, args.function)
     prompt = PromptTemplate.from_yaml(args.prompt)
-    generator = LlamaCppServerGenerator(args.server)
-    decoding = DecodingConfig(
-        temperature=0.2, top_p=0.95, max_new_tokens=args.max_new_tokens, seed=1
-    )
-    completion = generator.generate(prompt.messages(task), 1, decoding)[0]
+    lora = lora_scales(loaded_adapters(args.server), ())
+    generator = LlamaCppServerGenerator(args.server, lora=lora)
+    decoding = dataclasses.replace(settings.decoding, max_new_tokens=args.max_new_tokens)
+    completion = generator.generate(prompt_messages(prompt, task), 1, decoding)[0]
     with CompositeReward() as reward:
         result = reward.score(completion.text, function_code=code, function_name=args.function)
     print(extract_code(completion.text).code)

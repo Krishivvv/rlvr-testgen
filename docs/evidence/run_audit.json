@@ -1103,6 +1103,110 @@
   "passed": true
  },
  {
+  "run": "b3_lr5e5_gpu_s2-20261104T194535Z-61fd57a0",
+  "kind": "evaluation",
+  "baseline": "B3+",
+  "shard": null,
+  "tasks": 211,
+  "records": 1055,
+  "expected_records": 1055,
+  "splits": {
+   "real": 235,
+   "humaneval": 820
+  },
+  "missing_tasks": 0,
+  "extra_tasks": 0,
+  "duplicates": 0,
+  "summary_matches": true,
+  "inconsistent_rewards": 0,
+  "measurement_failures": 0,
+  "reward_digest": "44fbfd3b559f",
+  "eval_digest": "61fd57a019f8",
+  "prompt_digest": "811b47609eac",
+  "generator": "transformers",
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "model_sha256": "None",
+  "dtype": "torch.float16",
+  "adapters": [
+   "b2_sft",
+   "b3_grpo_lr5e5-seed2"
+  ],
+  "adapters_sha256": [
+   "7979a31b90b1",
+   "2e805815cdb4"
+  ],
+  "sandboxes": [
+   "process"
+  ],
+  "sandbox_python": [
+   "/tmp/rlvr-sandbox-venv/bin/python"
+  ],
+  "sandbox_recorded_on_records": {
+   "process": 1055
+  },
+  "commit": "0ae39b5",
+  "merged_from": [],
+  "checks": {
+   "complete": true,
+   "no_duplicates": true,
+   "summary_matches_records": true,
+   "rewards_consistent": true
+  },
+  "passed": true
+ },
+ {
+  "run": "b4_lr5e5_gpu_s2-20261104T194535Z-0116d811",
+  "kind": "evaluation",
+  "baseline": "B4+",
+  "shard": null,
+  "tasks": 211,
+  "records": 1055,
+  "expected_records": 1055,
+  "splits": {
+   "real": 235,
+   "humaneval": 820
+  },
+  "missing_tasks": 0,
+  "extra_tasks": 0,
+  "duplicates": 0,
+  "summary_matches": true,
+  "inconsistent_rewards": 0,
+  "measurement_failures": 0,
+  "reward_digest": "44fbfd3b559f",
+  "eval_digest": "0116d811a11f",
+  "prompt_digest": "811b47609eac",
+  "generator": "transformers",
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "model_sha256": "None",
+  "dtype": "torch.float16",
+  "adapters": [
+   "b2_sft",
+   "b4_grpo_coverage_lr5e5-seed2"
+  ],
+  "adapters_sha256": [
+   "7979a31b90b1",
+   "c8223ceb0ac3"
+  ],
+  "sandboxes": [
+   "process"
+  ],
+  "sandbox_python": [
+   "/tmp/rlvr-sandbox-venv/bin/python"
+  ],
+  "sandbox_recorded_on_records": {
+   "process": 1055
+  },
+  "commit": "0ae39b5",
+  "merged_from": [],
+  "checks": {
+   "complete": true,
+   "no_duplicates": true,
+   "summary_matches_records": true,
+   "rewards_consistent": true
+  },
+  "passed": true
+ },
+ {
   "run": "b3_grpo-seed1",
   "kind": "training",
   "final_step": 500,
@@ -1208,6 +1312,44 @@
   "kl_last_100": 0.0001192781811732857,
   "mutation_first_100": 0.22756037804107657,
   "mutation_last_100": 0.23315016073752529,
+  "sandbox": "process",
+  "checks": {
+   "has_steps": true,
+   "no_measurement_failures": true,
+   "one_batch_per_step": true
+  },
+  "passed": true
+ },
+ {
+  "run": "b3_grpo_lr5e5-seed2",
+  "kind": "training",
+  "final_step": 500,
+  "rewards_scored": 4000,
+  "measurement_failures": 0,
+  "reward_first_100": 0.5244411218166352,
+  "reward_last_100": 0.551855615079403,
+  "kl_last_100": 0.006045375210233033,
+  "mutation_first_100": 0.2361757147060456,
+  "mutation_last_100": 0.27405569148129133,
+  "sandbox": "process",
+  "checks": {
+   "has_steps": true,
+   "no_measurement_failures": true,
+   "one_batch_per_step": true
+  },
+  "passed": true
+ },
+ {
+  "run": "b4_grpo_coverage_lr5e5-seed2",
+  "kind": "training",
+  "final_step": 500,
+  "rewards_scored": 4000,
+  "measurement_failures": 0,
+  "reward_first_100": 0.43335208743810655,
+  "reward_last_100": 0.4367247077822685,
+  "kl_last_100": 0.0067775002564303575,
+  "mutation_first_100": 0.25149316783362835,
+  "mutation_last_100": 0.25535060652282016,
   "sandbox": "process",
   "checks": {
    "has_steps": true,

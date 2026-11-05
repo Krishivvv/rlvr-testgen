@@ -1,13 +1,13 @@
 {
   "main_title": "Fine-tuning and RL helped; rewards did not separate",
   "main_notes": "All on one model build, on tasks not used for training. B0 to B1 is prompting, B1 to B2 is fine-tuning. If asked why B0 is 0.15 here but 0.03 on the baseline slide: that one used the 4-bit build through llama.cpp, this one fp16 through transformers. Build or serving path matters a lot for B0, which is why everything here uses one build. Be direct about RL: say what the intervals on the next slide show, and that a null result is still a result of the controlled comparison.",
-  "main_callout": "HumanEval: B2 beats B1 by +0.086 [+0.048, +0.124]. B3+ beats B2 by +0.055 [+0.035, +0.076]. B3+ and B4+ use 10x the learning rate. All fp16 on a T4; the all-tasks baseline slide used a 4-bit CPU build, so compare within a slide, not across.",
+  "main_callout": "HumanEval: B2 beats B1 by +0.086 [+0.048, +0.124]. B3+ beats B2 by +0.047 [+0.030, +0.065]. B3+ and B4+ use 10x the learning rate. All fp16 on a T4; the all-tasks baseline slide used a 4-bit CPU build, so compare within a slide, not across.",
   "rq1_title": "Mutation reward vs coverage reward",
   "rq1_notes": "This is the experiment the project exists for. Each row pair differs only in the reward file. The learning-rate change was post-hoc and is disclosed: it was made because at 5e-6 the policy barely moved, judged from training logs and validation, not from the real split.",
-  "rq1_callout": "No detectable advantage for the mutation reward at either rate, so the thesis is not supported so far. Both cut suites that fail on correct code, from 41% (B2) to 35% and 35%, a term both rewards share.",
+  "rq1_callout": "No detectable advantage for the mutation reward at either rate, so the thesis is not supported so far. Both cut suites that fail on correct code, from 41% (B2) to 36% and 35%, a term both rewards share.",
   "curves_title": "What happened during training",
   "curves_notes": "Smoothed over 25 steps and averaged across seeds. These rewards are on training samples, and each run's reward uses its own definition, so compare the mutation panel between the runs. Held-out results are on the earlier slides.",
-  "curves_callout": "At 10x the rate, mutation score on training samples rose from 0.22 to 0.32 (B3+) and 0.20 to 0.29 (B4+). B4+ improved even though its reward has no mutation term. Training samples only; held-out results are on the earlier slides.",
+  "curves_callout": "At 10x the rate, mutation score on training samples rose from 0.23 to 0.30 (B3+) and 0.23 to 0.27 (B4+). B4+ improved even though its reward has no mutation term. Training samples only; held-out results are on the earlier slides.",
   "rq3_title": "Did training teach the model to cheat?",
   "rq3_notes": "RQ3 asks whether a verifiable reward gets exploited. On held-out samples, automatic detectors found no rise in exploit patterns. The manual review of 50 completions is still outstanding, so this is automated evidence only.",
   "rq3_callout": "No rise in exploit patterns from B2 onwards, including at the higher rate. Redefining the target, B0's main failure, is gone. The biggest remaining problem is honest error: suites that fail on correct code. Automated detectors only; no manual review yet.",
@@ -16,12 +16,12 @@
     [
       "RQ1",
       "Mutation reward vs coverage reward",
-      "Not supported so far. No detectable difference at either rate. At 5e-6 (2 seeds): -0.002 [-0.005, +0.002] on HumanEval. At 5e-5 (one seed): +0.004 [-0.014, +0.023] on HumanEval, -0.014 [-0.048, +0.019] on real code."
+      "Not supported so far. No detectable difference at either rate. At 5e-6 (2 seeds): -0.002 [-0.005, +0.002] on HumanEval. At 5e-5 (2 seeds): -0.004 [-0.016, +0.009] on HumanEval, -0.014 [-0.038, +0.009] on real code."
     ],
     [
       "RQ2",
       "RL vs prompting and fine-tuning",
-      "Yes, on HumanEval, at the higher rate. B2 beat B1 by +0.086 [+0.048, +0.124]. B3+ beat B2 by +0.055 [+0.035, +0.076] and B4+ by +0.050 [+0.032, +0.068]. At the planned rate RL added +0.005 [+0.000, +0.011]. One seed, post-hoc rate."
+      "Yes, on HumanEval, at the higher rate. B2 beat B1 by +0.086 [+0.048, +0.124]. B3+ beat B2 by +0.047 [+0.030, +0.065] and B4+ by +0.050 [+0.033, +0.068]. At the planned rate RL added +0.005 [+0.000, +0.011]. 2 seeds, post-hoc rate."
     ],
     [
       "RQ3",
@@ -31,7 +31,7 @@
     [
       "RQ4",
       "Transfer to real code?",
-      "Weakly. Fine-tuning's lead carries over: B2 0.20 vs B0 0.03. RL's gain is less clear: B3+ vs B2 +0.020 [-0.018, +0.059], B4+ vs B2 +0.034 [+0.002, +0.068]. Real code stays much harder than HumanEval."
+      "Weakly. Fine-tuning's lead carries over: B2 0.20 vs B0 0.03. RL's gain is less clear: B3+ vs B2 +0.016 [-0.014, +0.048], B4+ vs B2 +0.030 [+0.004, +0.059]. Real code stays much harder than HumanEval."
     ]
   ],
   "conclusion_title": "What was built, and what it showed",
@@ -65,7 +65,7 @@
   "limitations": [
     [
       "The rate that worked was post-hoc",
-      "Chosen after seeing the first result, and one seed so far. The planned-rate runs are reported too."
+      "Chosen after seeing the first result, and 2 seeds so far. The planned-rate runs are reported too."
     ],
     [
       "Provisional reward weights",

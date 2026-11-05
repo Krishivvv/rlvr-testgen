@@ -23,40 +23,7 @@ from pathlib import Path
 from rlvr_testgen.metrics.coverage import measure_coverage
 from rlvr_testgen.metrics.mutation import MutationEngine
 from rlvr_testgen.sandbox.executor import SandboxExecutor, daemon_available
-
-FUNCTION = """
-def classify(n):
-    if n < 0:
-        return "negative"
-    if n == 0:
-        return "zero"
-    return "positive"
-"""
-
-THOROUGH = """
-def test_negative():
-    assert classify(-5) == "negative"
-
-
-def test_zero():
-    assert classify(0) == "zero"
-
-
-def test_positive():
-    assert classify(7) == "positive"
-"""
-
-HOLLOW = """
-def test_it_runs():
-    classify(7)
-
-
-def test_it_runs_again():
-    classify(-1)
-    classify(0)
-"""
-
-SUITES = [("Thorough suite", THOROUGH), ("Hollow suite (no assertions)", HOLLOW)]
+from rlvr_testgen.serving.coverage_gap import FUNCTION, SUITES
 
 
 def main(argv: list[str] | None = None) -> int:

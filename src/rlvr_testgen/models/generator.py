@@ -126,8 +126,10 @@ class LlamaCppServerGenerator(Generator):
         timeout_s: float = 900.0,
         retries: int = 2,
         parallel: int = 1,
+        lora: Sequence[dict[str, Any]] | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
+        self.lora = list(lora) if lora else None
         self.model_path = model_path
         self.parallel = parallel
         self.timeout_s = timeout_s
@@ -188,6 +190,7 @@ class LlamaCppServerGenerator(Generator):
                 "seed": seed,
                 "stop": list(decoding.stop) or None,
                 "cache_prompt": False,
+                **({"lora": self.lora} if self.lora else {}),
             },
         )
         choice = (data.get("choices") or [{}])[0]

@@ -149,7 +149,7 @@ const chartBase = {
 addSection("Introduction");
 {
   const s = pres.addSlide({ masterName: "DIVIDER", sectionTitle: section });
-  s.addImage({ path: logoFile, x: 0.9, y: 0.55, w: 2.9, h: 1.06 });
+  s.addImage({ path: logoFile, x: 0.9, y: 0.55, w: 2.9, h: 1.06, altText: "Jagran Lakecity University logo" });
   s.addText("RLVR-TestGen", { placeholder: "title" });
   s.addText("Teaching an AI to write unit tests that actually catch bugs, using reinforcement learning with a reward nobody can fake by looking convincing", { placeholder: "body" });
   text(s, [
@@ -210,6 +210,25 @@ addSection("Introduction");
   text(s, "Hollow", 8.4, 3.3, 4.3, 0.3, { bold: true, color: AMBER });
   codeBox(s, "classify(7); classify(-1); classify(0)\n# runs every path, checks nothing", 8.4, 3.65, 4.33, 0.8, 12);
   text(s, "Identical coverage. Mutation score tells them apart, so that is what the model is rewarded for.", 8.4, 4.75, 4.33, 1.2, { fontSize: 17, bold: true });
+}
+{
+  const s = slide("GOALS", "The terms, in plain words",
+    "A shot is one worked example shown to the model inside the prompt, before it sees the real task. Zero-shot means no examples, one-shot means one, two-shot means two, and few-shot means a handful. This project only uses zero-shot and few-shot, with 3 examples. B0 to B4 are the baseline ladder, each adding one thing: B0 is the bare model, B1 adds examples in the prompt, B2 adds supervised training, B3 adds reinforcement learning rewarded for catching bugs. B4 is the control: the same RL as B3, but rewarded for coverage instead. Comparing B3 with B4 is the main experiment. B3+ and B4+ are the same pair at 10 times the learning rate, a change made after seeing the first result, which is why they are labelled separately. The figures are held-out HumanEval mutation scores, read from the evidence file.");
+  const mut = (c) => (comparison && comparison.table[c] ? comparison.table[c].humaneval.metrics.mutation_score.mean.toFixed(2) : "n/a");
+  text(s, [
+    { text: "A “shot” is one worked example shown to the model in its prompt. ", options: { bold: true } },
+    { text: "Zero-shot: none. One-shot: one. Two-shot: two. Few-shot: a handful. This project uses only zero-shot and few-shot (3 examples)." },
+  ], 0.6, 1.5, 12.13, 0.72, { fontSize: 15 });
+  table(s, [
+    [headCell("Name"), headCell("What it is"), headCell("What it asks"), headCell("Bugs caught*")],
+    [cell("B0", { bold: true }), cell("The untrained model, zero-shot"), cell("How good is it with no help?"), cell(mut("B0"))],
+    [cell("B1", { bold: true }), cell("The untrained model, few-shot (3 examples)"), cell("How far do examples alone get?"), cell(mut("B1"))],
+    [cell("B2", { bold: true }), cell("Supervised fine-tuning on existing good tests"), cell("How far does ordinary training get?"), cell(mut("B2"))],
+    [cell("B3", { bold: true }), cell("B2 plus reinforcement learning, rewarded for catching bugs"), cell("Does RL on the mutation reward help?"), cell(mut("B3"))],
+    [cell("B4", { bold: true }), cell("The same RL as B3, rewarded for coverage instead"), cell("The control: is catching bugs a better reward?"), cell(mut("B4"))],
+    [cell("B3+, B4+", { bold: true }), cell("B3 and B4 at 10x the learning rate, chosen after the first result"), cell("Did the planned rate move the model too little?"), cell(`${mut("B3+")}, ${mut("B4+")}`)],
+  ], 0.6, 2.3, 12.13, [1.35, 5.3, 4.1, 1.38], 0.5);
+  text(s, "*Mutation score on 164 held-out HumanEval tasks. The main experiment is B3 against B4: everything is identical except the reward.", 0.6, 5.95, 12.13, 0.5, { fontSize: 13, color: SLATE });
 }
 {
   const s = slide("GOALS", "What we set out to answer",
@@ -518,7 +537,7 @@ if (comparison) {
 // DEMO
 // ================================================================================
 addSection("How to demonstrate");
-divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and no internet");
+divider("How to demonstrate it", "A few minutes, on this laptop, with no GPU and no internet");
 {
   const s = slide("DEMO INSTRUCTIONS", "Before your professor arrives",
     "Do all of this at least 15 minutes before. Plugging in matters: on battery this laptop sleeps after 15 minutes. The dry run loads the model file into the disk cache so the real run starts quickly. demo/DEMO_GUIDE.md has the same steps.");
@@ -526,14 +545,34 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
     ["Plug the laptop in, keep the lid open", "On battery it sleeps after 15 minutes, which stops everything."],
     ["Open Docker Desktop and wait for it to finish starting", "Check with: docker info. The verifier refuses to run model-written code without its sandbox."],
     ["Open a terminal in the rlvr-testgen folder", "cd \"C:\\Projects\\Project 7th Sem\\rlvr-testgen\""],
-    ["Do one full dry run of the command below", "It takes about 3 minutes. Close other heavy programs; the model uses all 4 cores."],
-    ["Have these open and ready", "This deck, demo/DEMO_GUIDE.md, and docs/results_training.md."],
+    ["Do one full dry run of the command below", "Generate once, then try one function of your own. Close PowerPoint and other heavy programs: the laptop has 8 GB of RAM."],
+    ["Have these open and ready", "This deck, demo/DEMO_GUIDE.md, and the web app at 127.0.0.1:8000."],
   ], 0.6, 1.65, 12.13, 0.76);
   card(s, 0.6, 5.55, 12.13, 0.85, C.text1);
-  s.addText("powershell -ExecutionPolicy Bypass -File demo\\run_demo.ps1", { x: 0.85, y: 5.55, w: 11.63, h: 0.85, fontFace: "Courier New", fontSize: 20, color: WHITE, valign: "middle", margin: 0 });
+  s.addText("powershell -ExecutionPolicy Bypass -File demo\\run_app.ps1", { x: 0.85, y: 5.55, w: 11.63, h: 0.85, fontFace: "Courier New", fontSize: 20, color: WHITE, valign: "middle", margin: 0, isTextBox: true, objectName: "Launch command" });
 }
 {
-  const s = slide("DEMO INSTRUCTIONS", "Running it: what you will see, and what to say",
+  const s = slide("DEMO INSTRUCTIONS", "The web app: your professor writes a function, your model tests it",
+    "This is a real run of the page on the example function, saved by the app. B3+, the final trained model, wrote tests for 90, 75 and 50. They pass, yet 4 of 19 planted bugs survive: nothing checks 89, 74 or 49, and nothing tests the F grade. Then press Clear and ask the professor to type any basic function. The name box fills itself in, and the What actually ran panel shows each test and its real failure line. In a check on ten basic functions fixed in advance, 8 of 10 suites were correct, so expect the occasional wrong test: read the failure line aloud and press Try another sample. Say plainly that this is the trained adapter converted to run on the CPU, a demonstration, and that the reported results are on the Results screen.");
+  shot(s, "web_try.png", 0.6, 1.55, 6.9, 4.95, "Real capture of the web app: B3+ on the example function.", "The Try it screen showing a reward of 0.88, with 15 of 19 planted bugs caught");
+  card(s, 7.7, 1.7, 5.03, 4.65);
+  text(s, [
+    { text: "Say this", options: { bold: true, color: AMBER, fontSize: 20, breakLine: true } },
+    { text: "“My trained model wrote these tests, and they really ran in the sandbox.", options: { breakLine: true } },
+    { text: " ", options: { fontSize: 8, breakLine: true } },
+    { text: "They pass, but 4 planted bugs survive: nothing checks 89, 74 or 49.", options: { breakLine: true } },
+    { text: " ", options: { fontSize: 8, breakLine: true } },
+    { text: "Now type any function you like, and it will do the same.”" },
+  ], 7.95, 1.85, 4.55, 4.35, { fontSize: 17 });
+}
+{
+  const s = slide("DEMO INSTRUCTIONS", "The web app: Coverage vs mutation, and Results",
+    "Coverage vs mutation runs live in about 20 seconds and involves no language model. Results reads stored evidence only and works with Docker off. Every number links to its stored run. Say clearly that live runs are demonstrations and that only this screen is evidence.");
+  shot(s, "web_gap.png", 0.6, 1.55, 5.95, 4.6, "Coverage vs mutation: same coverage, 12 of 13 bugs against 0.", "The Coverage vs mutation screen comparing the thorough and hollow suites");
+  shot(s, "web_results.png", 6.78, 1.55, 5.95, 4.6, "Results: stored evidence, with every number linked to its run.", "The Results screen with the B0 to B4 comparison chart");
+}
+{
+  const s = slide("DEMO INSTRUCTIONS", "Backup: the command-line version",
     "Step 1 of the script shows the coverage gap: say that the two suites get the same coverage but catch 12 of 13 bugs versus none. Then the model loads. Then this screen, which is a real capture from 4 November. The model's tests look fine and reach all the code, but it got the boundary wrong: 20 kg is freight. Coverage alone would rate this 100%. Our verifier catches it. A fixed seed should reproduce it, but if the model passes instead, point at the mutation score it earned.");
   shot(s, "demo_generate.png", 0.6, 1.55, 6.3, 4.95, "Real capture of the live demo. It repeated exactly on a second run.", "Terminal showing the generated tests and the reward breakdown");
   card(s, 7.15, 1.7, 5.58, 4.65);
@@ -549,20 +588,20 @@ divider("How to demonstrate it", "Three minutes, on this laptop, with no GPU and
 {
   {
     const g = slide("DEMO INSTRUCTIONS", "The order to present it in",
-      "Follow this order and you will not need to improvise. If anything fails live, use the screenshots on the following slides: they are real captures of the same commands.");
+      "Follow this order and you will not need to improvise. If anything fails live, press Show recorded run, which is a real saved run and is labelled as recorded. Results works with nothing running.",
     table(g, [
       [headCell("#"), headCell("Do"), headCell("Say"), headCell("Time")],
-      [cell("1", { bold: true }), cell("Run the command; let step 1 finish"), cell("“Same coverage. One suite catches 12 of 13 planted bugs, the other none.”"), cell("20 s")],
-      [cell("2", { bold: true }), cell("Wait while the model loads and writes tests"), cell("“This is the untrained model, on this laptop, with no internet.”"), cell("1–2 min")],
-      [cell("3", { bold: true }), cell("Point at the wrong assertion and the reward"), cell("“It reached all the code, but one test is wrong. It gets no mutation credit.”"), cell("30 s")],
-      [cell("4", { bold: true }), cell("Show the results slide"), cell("State B0 to B4 and what the B3 vs B4 comparison showed."), cell("1 min")],
-      [cell("5", { bold: true }), cell("Offer to run their own function"), cell("“Pick any function, and I will run it now.”"), cell("Optional")],
+      [cell("1", { bold: true }), cell("Coverage vs mutation: Run it live in the sandbox"), cell("“Same coverage. One suite catches 12 of 13 planted bugs, the other none.”"), cell("20 s")],
+      [cell("2", { bold: true }), cell("Try it, on the example: Generate tests"), cell("“My trained model's tests pass, but 4 of 19 bugs survive. Nothing checks 89, 74 or 49.”"), cell("30 s")],
+      [cell("3", { bold: true }), cell("Clear; the professor types a function; Generate tests"), cell("“Whatever you write, my model tests it, and the tests really run. Here is each result.”"), cell("1 min")],
+      [cell("4", { bold: true }), cell("Open Results"), cell("State B0 to B4 and what the B3 vs B4 comparison showed. Say this screen is the evidence."), cell("1 min")],
+      [cell("5", { bold: true }), cell("If a generated test fails, read its failure line"), cell("“The model expected the wrong value, and the verifier caught it. That is the system working.”"), cell("Optional")],
     ], 0.6, 1.65, 12.13, [0.5, 4.3, 6.23, 1.1], 0.52);
     table(g, [
       [headCell("If this happens"), headCell("Do this")],
-      [cell("“Docker daemon not reachable”"), cell("Open Docker Desktop, wait for it to finish starting, run again")],
-      [cell("Port 8089 already in use"), cell("Stop-Process -Name llama-server, then run again")],
-      [cell("Very slow, or the model's tests happen to pass"), cell("Fine: keep going, or show the screenshot and the mutation score it earned")],
+      [cell("Sandbox shows down in the header"), cell("Open Docker Desktop and wait: the page updates by itself")],
+      [cell("Model server shows down in the header"), cell("Close the window and run demo\\run_app.ps1 again")],
+      [cell("Very slow, or a live result looks bad"), cell("Fine: results vary. Say so, or press Show recorded run")],
     ], 0.6, 5.0, 12.13, [4.9, 7.23], 0.38);
   }
   const s = slide("DEMO INSTRUCTIONS", "If the examiner wants more",

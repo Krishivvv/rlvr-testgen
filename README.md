@@ -4,7 +4,7 @@
 
 B.Tech CSE major project. Krishiv Sharma (2023BTCSE007, JLU08441), Jagran Lakecity University, Bhopal. Guide: Dr. Dileep Kumar Singh.
 
-> **Status, 4 November 2026.** Full-split B0 and B1 baselines, B2 supervised fine-tuning, and controlled B3 vs B4 GRPO runs have all been run on free compute and rechecked from their raw records. See [`docs/results_training.md`](docs/results_training.md), [`docs/results.md`](docs/results.md), [`docs/RUN_LEDGER.md`](docs/RUN_LEDGER.md) and [`docs/limitations.md`](docs/limitations.md). To demonstrate it: [`demo/DEMO_GUIDE.md`](demo/DEMO_GUIDE.md).
+> **Status, 5 November 2026.** Full-split B0 and B1 baselines, B2 supervised fine-tuning, and controlled B3 vs B4 GRPO runs have all been run on free compute and rechecked from their raw records. See [`docs/results_training.md`](docs/results_training.md), [`docs/results.md`](docs/results.md), [`docs/RUN_LEDGER.md`](docs/RUN_LEDGER.md) and [`docs/limitations.md`](docs/limitations.md). To demonstrate it: [`demo/DEMO_GUIDE.md`](demo/DEMO_GUIDE.md).
 
 ## The problem and the idea
 
@@ -41,7 +41,7 @@ flowchart LR
     R --> T[GRPO trainer<br/>checkpoints + health monitor]
 ```
 
-Details: [`docs/architecture.md`](docs/architecture.md). Design decisions: [`docs/adr/`](docs/adr/) (ADR-001 to ADR-007; drafts pending the student's review).
+Details: [`docs/architecture.md`](docs/architecture.md). Design decisions: [`docs/adr/`](docs/adr/) (ADR-001 to ADR-009; drafts pending the student's review).
 
 ## Installation
 
@@ -52,6 +52,36 @@ uv sync                                  # Python 3.11 is fetched from .python-v
 uv run pre-commit install
 docker build -f docker/sandbox.Dockerfile -t rlvr-testgen-sandbox:latest docker/
 ```
+
+## Web app
+
+A local page for demonstrating the project: paste a function and watch its tests get scored, compare coverage with mutation score, and explore the stored results. It needs no accounts, hosting or GPU, and works offline after installation. [ADR-008](docs/adr/adr-008-local-web-ui.md) records the design.
+
+**Setup, once.** Needs [Node.js](https://nodejs.org/) 20 or newer as well as the installation above:
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+**Launch:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File demo\run_app.ps1
+```
+
+This checks Docker, starts the local model, starts the server and opens <http://127.0.0.1:8000>. It builds the page first if that has not been done. Press Ctrl+C to stop.
+
+| Screen | Needs | What it does |
+| ------ | ----- | ------------ |
+| Try it | Docker and the local model | Generates tests for a pasted function with a policy you pick (B0 to B4+), runs them in the sandbox, and shows the reward and every planted bug |
+| Coverage vs mutation | Docker, for the live run only | Two suites with 100% coverage: one catches 12 of 13 planted bugs, the other 0 |
+| Results | Nothing | The stored B0 to B4 results, with their run IDs. Works with Docker and the model off |
+
+**Try it** runs the 4-bit build on the CPU. B2, B3+ and B4+ are the trained adapters converted to run on it ([ADR-009](docs/adr/adr-009-trained-adapters-on-cpu.md)), so a live result is a demonstration, not a measurement. Only **Results** holds research evidence.
+
+To work on the page, run `npm run dev` in `frontend/` alongside the server. Vite proxies `/api` to port 8000.
 
 ## Checks
 
@@ -67,6 +97,8 @@ RLVR_REQUIRE_DOCKER=1 uv run pytest    # ...or fail, which is what CI does
 | ---- | ------- |
 | Build and verify the corpus | `uv run python scripts/build_datasets.py` |
 | Re-harvest the real split | `uv run python scripts/harvest_real_functions.py` |
+| Web app | `powershell -ExecutionPolicy Bypass -File demo\run_app.ps1` |
+| Command-line demo | `powershell -ExecutionPolicy Bypass -File demo\run_demo.ps1` |
 | Coverage vs mutation demo | `uv run python scripts/demo_coverage_gap.py` |
 | Adversarial reward audit | `uv run python scripts/run_reward_audit.py` |
 | Reward latency profile | `uv run python scripts/profile_reward.py --tasks 200` |
@@ -113,6 +145,9 @@ src/rlvr_testgen/
   eval/         prompts, harness, runner
   training/     checkpointing, monitor, GRPO and SFT trainers
   analysis/     reward-hacking categorisation
+  serving/      web API, shared demo pipeline, single-job manager, read-only evidence
+frontend/       the web page (React, TypeScript, Tailwind)
+demo/           demo launchers and the demonstration guide
 configs/        reward/, prompts/, eval/, training/, audit/
 docs/           ADRs, results, audit, latency, limitations, SRS reconciliation, report
 ```
